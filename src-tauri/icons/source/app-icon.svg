@@ -1,27 +1,38 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2F3747"/>
-      <stop offset="1" stop-color="#151922"/>
+      <stop offset="0" stop-color="#4C8DF6"/>
+      <stop offset="1" stop-color="#1B56CF"/>
     </linearGradient>
+    <clipPath id="shape">
+      <rect x="100" y="100" width="824" height="824" rx="186"/>
+    </clipPath>
   </defs>
-  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
-  <!-- screenshot content -->
-  <rect x="318" y="372" width="300" height="46" rx="23" fill="#FFFFFF" opacity="0.26"/>
-  <rect x="318" y="462" width="388" height="46" rx="23" fill="#FFFFFF" opacity="0.26"/>
-  <!-- highlight -->
-  <rect x="300" y="560" width="330" height="104" rx="22" fill="#FACC15"/>
-  <rect x="330" y="589" width="230" height="46" rx="23" fill="#151922" opacity="0.55"/>
-  <!-- selection frame -->
-  <g fill="none" stroke="#FFFFFF" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M232 372 V268 H336"/>
-    <path d="M688 268 H792 V372"/>
-    <path d="M792 652 V756 H688"/>
-    <path d="M336 756 H232 V652"/>
-  </g>
-  <!-- arrow -->
-  <g transform="translate(790 300) rotate(38)" fill="#F04438" stroke="#F04438" stroke-linejoin="round">
-    <path d="M0 0 V190" fill="none" stroke-width="50" stroke-linecap="round"/>
-    <path d="M-78 176 H78 L0 300 Z" stroke-width="18"/>
+  <g clip-path="url(#shape)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#bg)"/>
+
+    <!-- the screenshot: a sheet with a few lines of text -->
+    <rect x="176" y="232" width="560" height="560" rx="52" fill="#FFFFFF"/>
+    <rect x="236" y="312" width="300" height="48" rx="24" fill="#CBD5E1"/>
+    <rect x="236" y="412" width="400" height="48" rx="24" fill="#CBD5E1"/>
+    <rect x="236" y="660" width="250" height="48" rx="24" fill="#CBD5E1"/>
+
+    <!-- the highlighted line -->
+    <rect x="212" y="506" width="440" height="108" rx="22" fill="#FACC15"/>
+    <rect x="236" y="536" width="330" height="48" rx="24" fill="#1F2937"/>
+
+    <!-- the marker, tip on the highlight -->
+    <g transform="translate(610 584) rotate(45)">
+      <!-- felt tip -->
+      <path d="M-36 -104H36V-70L-36 2Z" fill="#EAB308"/>
+      <!-- collar -->
+      <path d="M-36 -104H36L66 -186H-66Z" fill="#1F2937"/>
+      <!-- body -->
+      <rect x="-66" y="-470" width="132" height="284" rx="30" fill="#FACC15"/>
+      <rect x="-66" y="-240" width="132" height="54" fill="#FACC15"/>
+      <rect x="-66" y="-470" width="132" height="92" rx="30" fill="#EAB308"/>
+      <rect x="-66" y="-410" width="132" height="32" fill="#EAB308"/>
+      <rect x="-34" y="-350" width="20" height="130" rx="10" fill="#FEF08A"/>
+    </g>
   </g>
 </svg>
