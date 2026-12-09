@@ -1,0 +1,183 @@
+import {
+  arrowPath,
+  clampPoint,
+  distance,
+  expandRect,
+  handlePoint,
+  highlightRadius,
+  oppositeHandle,
+  rectFromPoints,
+  resizeRect,
+  snapToAngle,
+} from './geometry';
+
+/** All coordinate pairs of an SVG path made of M/L/A commands. */
+function points(path: string): [number, number][] {
+  const result: [number, number][] = [];
+  for (const command of path.match(/[MLA][^MLAZ]*/g) ?? []) {
+    const numbers = command
+      .slice(1)
+      .trim()
+      .split(/[\s,]+/)
+      .map(Number);
+    result.push([numbers.at(-2)!, numbers.at(-1)!]);
+  }
+  return result;
+}
+
+describe('geometry', () => {
+  it('builds rectangles from any two corners', () => {
+    expect(rectFromPoints({ x: 50, y: 80 }, { x: 10, y: 20 })).toEqual({
+      x: 10,
+      y: 20,
+      width: 40,
+      height: 60,
+    });
+    expect(rectFromPoints({ x: 10, y: 80 }, { x: 50, y: 20 })).toEqual({
+      x: 10,
+      y: 20,
+      width: 40,
+      height: 60,
+    });
+  });
+
+  it('clamps points to the image and measures distances', () => {
+    expect(clampPoint({ x: -5, y: 700 }, 800, 600)).toEqual({ x: 0, y: 600 });
+    expect(clampPoint({ x: 10, y: 20 }, 800, 600)).toEqual({ x: 10, y: 20 });
+    expect(distance({ x: 0, y: 0 }, { x: 3, y: 4 })).toBe(5);
+  });
+
+  it('expands rectangles on all sides', () => {
+    expect(expandRect({ x: 10, y: 10, width: 20, height: 5 }, 4)).toEqual({
+      x: 6,
+      y: 6,
+      width: 28,
+      height: 13,
+    });
+  });
+
+  describe('resize handles', () => {
+    const rect = { x: 100, y: 100, width: 200, height: 100 };
+
+    it('places handles on corners and edge midpoints', () => {
+      expect(handlePoint(rect, 'nw')).toEqual({ x: 100, y: 100 });
+      expect(handlePoint(rect, 'se')).toEqual({ x: 300, y: 200 });
+      expect(handlePoint(rect, 'n')).toEqual({ x: 200, y: 100 });
+      expect(handlePoint(rect, 'w')).toEqual({ x: 100, y: 150 });
+    });
+
+    it('knows the opposite handle', () => {
+      expect(oppositeHandle('nw')).toBe('se');
+      expect(oppositeHandle('ne')).toBe('sw');
+      expect(oppositeHandle('n')).toBe('s');
+      expect(oppositeHandle('e')).toBe('w');
+    });
+
+    it('moves only the sides that belong to the handle', () => {
+      expect(resizeRect(rect, 'se', { x: 350, y: 260 }, 2)).toEqual({
+        x: 100,
+        y: 100,
+        width: 250,
+        height: 160,
+      });
+      expect(resizeRect(rect, 'n', { x: 999, y: 60 }, 2)).toEqual({
+        x: 100,
+        y: 60,
+        width: 200,
+        height: 140,
+      });
+      expect(resizeRect(rect, 'w', { x: 150, y: -999 }, 2)).toEqual({
+        x: 150,
+        y: 100,
+        width: 150,
+        height: 100,
+      });
+    });
+
+    it('flips instead of producing negative sizes', () => {
+      expect(resizeRect(rect, 'nw', { x: 400, y: 300 }, 2)).toEqual({
+        x: 300,
+        y: 200,
+        width: 100,
+        height: 100,
+      });
+    });
+
+    it('never collapses below the minimum size', () => {
+      const result = resizeRect(rect, 'se', { x: 100, y: 100 }, 6);
+      expect(result.width).toBe(6);
+      expect(result.height).toBe(6);
+    });
+  });
+
+  it('rounds highlights only slightly', () => {
+    const base = {
+      id: 'h',
+      type: 'highlight',
+      color: '#FACC15',
+      opacity: 0.4,
+      x: 0,
+      y: 0,
+    } as const;
+    expect(highlightRadius({ ...base, width: 200, height: 40 }, 2)).toBe(6);
+    expect(highlightRadius({ ...base, width: 200, height: 6 }, 2)).toBe(2);
+  });
+
+  describe('arrowPath', () => {
+    it('is empty for a degenerate arrow', () => {
+      expect(arrowPath({ x1: 5, y1: 5, x2: 5, y2: 5, strokeWidth: 5 })).toBe('');
+    });
+
+    it('draws a shaft of the line width and a head that ends exactly at the tip', () => {
+      const path = arrowPath({ x1: 0, y1: 0, x2: 100, y2: 0, strokeWidth: 5 });
+      expect(path.startsWith('M0 2.5')).toBe(true);
+      expect(path.endsWith('Z')).toBe(true);
+      const outline = points(path);
+      // tail (2 points), head base (2), head corners (2), tip, tail arc end
+      expect(outline).toContainEqual([100, 0]);
+      expect(outline).toContainEqual([0, 2.5]);
+      expect(outline).toContainEqual([0, -2.5]);
+      // Head: 4.2 × width long, 1.9 × width to each side.
+      expect(outline).toContainEqual([79, 9.5]);
+      expect(outline).toContainEqual([79, -9.5]);
+      expect(outline).toContainEqual([79, 2.5]);
+    });
+
+    it('scales head and line together with the stroke width', () => {
+      const thin = points(arrowPath({ x1: 0, y1: 0, x2: 400, y2: 0, strokeWidth: 5 }));
+      const thick = points(arrowPath({ x1: 0, y1: 0, x2: 400, y2: 0, strokeWidth: 10 }));
+      const headWidth = (outline: [number, number][]) =>
+        Math.max(...outline.map(([, y]) => y)) - Math.min(...outline.map(([, y]) => y));
+      expect(headWidth(thick)).toBeCloseTo(2 * headWidth(thin), 5);
+    });
+
+    it('keeps a full-width head on arrows shorter than the head', () => {
+      const path = arrowPath({ x1: 0, y1: 0, x2: 12, y2: 0, strokeWidth: 5 });
+      const outline = points(path);
+      expect(outline).toHaveLength(3); // just the triangle
+      expect(outline).toContainEqual([12, 0]);
+      expect(outline).toContainEqual([0, 9.5]);
+      expect(outline).toContainEqual([0, -9.5]);
+    });
+
+    it('works in any direction', () => {
+      const path = arrowPath({ x1: 100, y1: 100, x2: 100, y2: 0, strokeWidth: 4 });
+      const outline = points(path);
+      expect(outline).toContainEqual([100, 0]);
+      // Pointing up: the shaft is 4 wide around x = 100.
+      expect(outline).toContainEqual([98, 100]);
+      expect(outline).toContainEqual([102, 100]);
+    });
+  });
+
+  it('snaps directions to 45° steps and keeps the length', () => {
+    const origin = { x: 100, y: 100 };
+    const horizontal = snapToAngle(origin, { x: 200, y: 108 });
+    expect(horizontal.y).toBeCloseTo(100, 5);
+    expect(distance(origin, horizontal)).toBeCloseTo(distance(origin, { x: 200, y: 108 }), 5);
+
+    const diagonal = snapToAngle(origin, { x: 160, y: 150 });
+    expect(diagonal.x - origin.x).toBeCloseTo(diagonal.y - origin.y, 5);
+    expect(snapToAngle(origin, origin)).toEqual(origin);
+  });
+});

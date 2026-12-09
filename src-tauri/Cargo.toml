@@ -1,0 +1,58 @@
+[package]
+name = "screenshot-commander"
+version = "0.1.0"
+description = "Fast cross-platform screenshot and annotation helper"
+authors = ["krocon"]
+repository = "https://github.com/krocon/screenshot-commander"
+edition = "2024"
+rust-version = "1.92"
+
+[lib]
+name = "screenshot_commander_lib"
+
+[build-dependencies]
+tauri-build = { version = "2.8.0", features = [] }
+
+[dependencies]
+tauri = { version = "2.13.0", features = ["tray-icon"] }
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-log = "2"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+log = "0.4"
+thiserror = "2"
+# Screen enumeration and capture (X11, Windows GDI, macOS CoreGraphics).
+xcap = "0.9"
+image = { version = "0.25", default-features = false, features = ["png"] }
+png = "0.18"
+sys-locale = "0.3"
+
+# Windows and Linux: arboard writes real image data (PNG + DIBv5 / image/png).
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+arboard = { version = "3.7", features = ["wayland-data-control"] }
+
+# macOS: PNG goes to NSPasteboard directly, overlay windows need a native level.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData", "NSString"] }
+plist = "1"
+
+# Linux/Wayland: region selection goes through the XDG desktop portal.
+[target.'cfg(target_os = "linux")'.dependencies]
+ashpd = { version = "0.14", default-features = false, features = ["async-io", "screenshot"] }
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+opt-level = 3
+strip = true
+
+# Screenshots are megabytes of pixels: keep pixel loops fast in debug builds
+# too, otherwise `tauri dev` feels nothing like the real app.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3

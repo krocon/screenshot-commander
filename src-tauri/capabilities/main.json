@@ -1,0 +1,23 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The editor window: receives events and calls the editor commands. No file system, shell or plugin access from the webview.",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-get-bootstrap",
+    "allow-app-ready",
+    "allow-editor-ready",
+    "allow-start-capture",
+    "allow-get-shot-image",
+    "allow-copy-to-clipboard",
+    "allow-save-png",
+    "allow-update-settings",
+    "allow-set-shortcut-paused",
+    "allow-pick-save-directory",
+    "allow-open-privacy-settings",
+    "allow-get-capabilities",
+    "allow-hide-editor"
+  ]
+}

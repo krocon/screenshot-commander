@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2F3747"/>
+      <stop offset="1" stop-color="#151922"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
+  <!-- screenshot content -->
+  <rect x="318" y="372" width="300" height="46" rx="23" fill="#FFFFFF" opacity="0.26"/>
+  <rect x="318" y="462" width="388" height="46" rx="23" fill="#FFFFFF" opacity="0.26"/>
+  <!-- highlight -->
+  <rect x="300" y="560" width="330" height="104" rx="22" fill="#FACC15"/>
+  <rect x="330" y="589" width="230" height="46" rx="23" fill="#151922" opacity="0.55"/>
+  <!-- selection frame -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M232 372 V268 H336"/>
+    <path d="M688 268 H792 V372"/>
+    <path d="M792 652 V756 H688"/>
+    <path d="M336 756 H232 V652"/>
+  </g>
+  <!-- arrow -->
+  <g transform="translate(790 300) rotate(38)" fill="#F04438" stroke="#F04438" stroke-linejoin="round">
+    <path d="M0 0 V190" fill="none" stroke-width="50" stroke-linecap="round"/>
+    <path d="M-78 176 H78 L0 300 Z" stroke-width="18"/>
+  </g>
+</svg>

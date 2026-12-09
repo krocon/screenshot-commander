@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "overlay",
+  "description": "The selection overlays: may only fetch their frozen display image and report the selection.",
+  "windows": ["overlay-*"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-overlay-state",
+    "allow-overlay-image",
+    "allow-overlay-ready",
+    "allow-overlay-finish",
+    "allow-overlay-cancel"
+  ]
+}

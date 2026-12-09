@@ -1,0 +1,103 @@
+/* Design tokens. The chrome is a neutral, cool grey "drafting table" so the
+   screenshot and the four annotation inks are the only strong colours.
+   Blue is reserved for things that never end up in the export: selection
+   handles, focus rings and the primary action. */
+:root {
+  color-scheme: light dark;
+
+  --chrome: #eceef1;
+  --chrome-raised: #ffffff;
+  --canvas: #d3d7dd;
+  --ink: #1a1c20;
+  --ink-soft: #5a606b;
+  --line: rgb(0 0 0 / 0.12);
+  --hover: rgb(0 0 0 / 0.07);
+  --pressed: rgb(0 0 0 / 0.12);
+  --active: #1a1c20;
+  --active-ink: #ffffff;
+  --accent: #1d63dc;
+  --accent-hover: #1857c4;
+  --accent-ink: #ffffff;
+  --danger: #c4281c;
+  --danger-surface: #fdeceb;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 8px 28px rgb(0 0 0 / 0.16);
+
+  /* Editor chrome drawn on top of screenshots: fixed, theme independent. */
+  --guide: #1d63dc;
+
+  --radius: 7px;
+  --toolbar-height: 52px;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --chrome: #2b2d32;
+    --chrome-raised: #383b42;
+    --canvas: #17181b;
+    --ink: #eceef1;
+    --ink-soft: #a3a9b4;
+    --line: rgb(255 255 255 / 0.13);
+    --hover: rgb(255 255 255 / 0.09);
+    --pressed: rgb(255 255 255 / 0.16);
+    --active: #eceef1;
+    --active-ink: #1a1c20;
+    --accent: #4686f5;
+    --accent-hover: #5a94f7;
+    --accent-ink: #ffffff;
+    --danger: #ff8a80;
+    --danger-surface: #4a2522;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 32px rgb(0 0 0 / 0.5);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  background: var(--chrome);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+/* Overlay windows show a frozen screenshot; never flash the chrome colour. */
+html[data-window='overlay'],
+html[data-window='overlay'] body {
+  background: #000;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
