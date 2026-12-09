@@ -23,11 +23,11 @@ import {
 import { I18n } from '../core/i18n/messages';
 import { acceleratorKeys, formatAccelerator, primaryModifier } from '../core/shortcut/accelerator';
 import { SettingsPanel } from '../settings/settings-panel';
-import { AnnotationType } from './models/annotation';
+import { Annotation, AnnotationType } from './models/annotation';
 import { PALETTE, clampOpacity } from './models/palette';
 import { stepFontSize } from './models/text-layout';
 import { EditorDocument } from './services/editor-document';
-import { EditorUi, Tool } from './services/editor-ui';
+import { EditorUi, Tool, clampPenWidth } from './services/editor-ui';
 import { ExportService } from './services/export';
 import { AnnotationStage } from './stage/annotation-stage';
 import { EditorToolbar } from './toolbar/editor-toolbar';
@@ -46,6 +46,8 @@ const TOOL_KEYS: Readonly<Record<string, Tool>> = {
   h: 'highlight',
   m: 'highlight',
   a: 'arrow',
+  p: 'pen',
+  f: 'pen',
 };
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -89,13 +91,16 @@ export function screenshotFileName(now: Date): string {
       [activeColor]="activeColor()"
       [fontSize]="fontSize()"
       [opacity]="opacity()"
+      [penWidth]="penWidth()"
       [modifier]="modifier()"
       [captureShortcut]="captureShortcut()"
       (toolPicked)="pickTool($event)"
       (colorPicked)="pickColor($event)"
       (fontStepped)="stepFont($event)"
       (opacityPicked)="previewOpacity($event)"
-      (opacityCommitted)="commitOpacity()"
+      (opacityCommitted)="commitSlider()"
+      (penWidthPicked)="previewPenWidth($event)"
+      (penWidthCommitted)="commitSlider()"
       (undo)="undo()"
       (redo)="redo()"
       (clear)="clear()"
@@ -284,7 +289,8 @@ export class Editor {
 
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
   private requestedShot: number | null = null;
-  private adjustingOpacity = false;
+  /** A toolbar slider is being dragged on the selected object. */
+  private sliding = false;
   private readonly listeners: Unlisten[] = [];
 
   private readonly os = computed(() => this.capabilities()?.os ?? '');
@@ -323,6 +329,13 @@ export class Editor {
   protected readonly opacity = computed(() => {
     const selected = this.selected();
     return selected?.type === 'highlight' ? selected.opacity : this.ui.highlightOpacity();
+  });
+
+  /** Freehand line width in CSS pixels at 100 % zoom. */
+  protected readonly penWidth = computed(() => {
+    const selected = this.selected();
+    const scale = this.shot()?.scaleFactor ?? 1;
+    return selected?.type === 'pen' ? Math.round(selected.strokeWidth / scale) : this.ui.penWidth();
   });
 
   // --- Capture shortcut -------------------------------------------------------
@@ -536,18 +549,33 @@ export class Editor {
     this.ui.highlightOpacity.set(opacity);
     const selected = this.selected();
     if (selected?.type === 'highlight') {
-      if (!this.adjustingOpacity) {
-        this.adjustingOpacity = true;
-        this.doc.beginGesture();
-      }
-      this.doc.preview({ ...selected, opacity });
+      this.slide({ ...selected, opacity });
     }
   }
 
+  /** Live feedback while the line width slider moves. */
+  protected previewPenWidth(value: number): void {
+    const width = clampPenWidth(value);
+    this.ui.penWidth.set(width);
+    const selected = this.selected();
+    if (selected?.type === 'pen') {
+      const scale = this.shot()?.scaleFactor ?? 1;
+      this.slide({ ...selected, strokeWidth: width * scale });
+    }
+  }
+
+  private slide(preview: Annotation): void {
+    if (!this.sliding) {
+      this.sliding = true;
+      this.doc.beginGesture();
+    }
+    this.doc.preview(preview);
+  }
+
   /** The slider was released: one undo step for the whole adjustment. */
-  protected commitOpacity(): void {
-    if (this.adjustingOpacity) {
-      this.adjustingOpacity = false;
+  protected commitSlider(): void {
+    if (this.sliding) {
+      this.sliding = false;
       this.doc.commitGesture('restyle');
     }
   }
@@ -645,6 +673,7 @@ export class Editor {
       const outcome = await this.backend.updateSettings(next);
       this.settings.set(outcome.settings);
       this.shortcut.set(outcome.shortcut);
+      this.i18n.use(outcome.language);
       this.adoptDefaults(previous, outcome.settings);
     } catch (cause) {
       this.settings.set(previous);
@@ -665,6 +694,12 @@ export class Editor {
     }
     if (previous?.highlightOpacity !== next.highlightOpacity) {
       this.ui.highlightOpacity.set(clampOpacity(next.highlightOpacity));
+    }
+    if (previous?.penColor !== next.penColor) {
+      this.ui.setColor('pen', next.penColor);
+    }
+    if (previous?.penWidth !== next.penWidth) {
+      this.ui.penWidth.set(clampPenWidth(next.penWidth));
     }
   }
 

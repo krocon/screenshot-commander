@@ -11,10 +11,11 @@ import {
   Annotation,
   ArrowAnnotation,
   HighlightAnnotation,
+  PenAnnotation,
   TextAnnotation,
   inPaintOrder,
 } from '../models/annotation';
-import { arrowPath, highlightRadius } from '../models/geometry';
+import { arrowPath, highlightRadius, penPath } from '../models/geometry';
 import { haloColor } from '../models/palette';
 import { TextMetricsSource, fontShorthand, layoutText, textHaloWidth } from '../models/text-layout';
 
@@ -23,6 +24,14 @@ export const ARROW_HALO_RATIO = 0.5;
 
 export function arrowHaloWidth(arrow: Pick<ArrowAnnotation, 'strokeWidth'>): number {
   return Math.max(arrow.strokeWidth * ARROW_HALO_RATIO, 1.5);
+}
+
+/**
+ * Width of the contrast line drawn under a freehand line. It shows as a
+ * thin outline on both sides.
+ */
+export function penHaloWidth(pen: Pick<PenAnnotation, 'strokeWidth'>): number {
+  return pen.strokeWidth + 2 * Math.max(pen.strokeWidth * 0.2, 1);
 }
 
 export interface RenderOptions {
@@ -47,6 +56,9 @@ export function renderAnnotations(
         break;
       case 'arrow':
         paintArrow(context, annotation);
+        break;
+      case 'pen':
+        paintPen(context, annotation);
         break;
       case 'text':
         paintText(context, annotation, metrics);
@@ -89,6 +101,22 @@ function paintArrow(context: CanvasRenderingContext2D, arrow: ArrowAnnotation): 
   context.stroke(path);
   context.fillStyle = arrow.color;
   context.fill(path);
+}
+
+function paintPen(context: CanvasRenderingContext2D, pen: PenAnnotation): void {
+  const data = penPath(pen.points);
+  if (!data) {
+    return;
+  }
+  const path = new Path2D(data);
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  context.lineWidth = penHaloWidth(pen);
+  context.strokeStyle = haloColor(pen.color);
+  context.stroke(path);
+  context.lineWidth = pen.strokeWidth;
+  context.strokeStyle = pen.color;
+  context.stroke(path);
 }
 
 function paintText(

@@ -34,6 +34,9 @@ export class DemoBackend extends Backend {
     textColor: '#F04438',
     highlightColor: '#FACC15',
     highlightOpacity: 0.4,
+    penColor: '#F04438',
+    penWidth: 6,
+    language: 'auto',
     closeAfterCopy: false,
   };
   private shot: { info: ShotInfo; canvas: HTMLCanvasElement } | null = null;
@@ -67,7 +70,7 @@ export class DemoBackend extends Backend {
       capabilities: await this.capabilities(),
       shot: this.shot?.info ?? null,
       pendingError: null,
-      language: navigator.language.toLowerCase().startsWith('de') ? 'de' : 'en',
+      language: this.language(),
     };
   }
 
@@ -108,7 +111,16 @@ export class DemoBackend extends Backend {
 
   override async updateSettings(settings: Settings): Promise<SettingsOutcome> {
     this.settings = settings;
-    return { settings, shortcut: this.shortcut };
+    return { settings, shortcut: this.shortcut, language: this.language() };
+  }
+
+  /** `?lang=fr` forces a language, otherwise the setting or the browser decides. */
+  private language(): string {
+    const forced = this.params.get('lang');
+    if (forced) {
+      return forced;
+    }
+    return this.settings.language === 'auto' ? navigator.language : this.settings.language;
   }
 
   override async setShortcutPaused(): Promise<ShortcutStatus> {

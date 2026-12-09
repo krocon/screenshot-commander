@@ -11,16 +11,37 @@ const ID_CAPTURE: &str = "capture";
 const ID_SHOW: &str = "show";
 const ID_QUIT: &str = "quit";
 
-pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    let strings = i18n::strings();
+const TRAY_ID: &str = "main";
+
+fn build_menu(app: &AppHandle, language: &str) -> tauri::Result<Menu<tauri::Wry>> {
+    let strings = i18n::strings(language);
     let capture_item =
         MenuItem::with_id(app, ID_CAPTURE, strings.tray_capture, true, None::<&str>)?;
     let show_item = MenuItem::with_id(app, ID_SHOW, strings.tray_show, true, None::<&str>)?;
     let quit_item = MenuItem::with_id(app, ID_QUIT, strings.tray_quit, true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
-    let menu = Menu::with_items(app, &[&capture_item, &show_item, &separator, &quit_item])?;
+    Menu::with_items(app, &[&capture_item, &show_item, &separator, &quit_item])
+}
 
-    let mut builder = TrayIconBuilder::with_id("main")
+/// Rebuilds the tray menu after the language setting changed.
+pub fn set_language(app: &AppHandle, language: &str) {
+    let Some(tray) = app.tray_by_id(TRAY_ID) else {
+        return;
+    };
+    match build_menu(app, language) {
+        Ok(menu) => {
+            if let Err(error) = tray.set_menu(Some(menu)) {
+                log::warn!("cannot update the tray menu: {error}");
+            }
+        }
+        Err(error) => log::warn!("cannot build the tray menu: {error}"),
+    }
+}
+
+pub fn create(app: &AppHandle, language: &str) -> tauri::Result<()> {
+    let menu = build_menu(app, language)?;
+
+    let mut builder = TrayIconBuilder::with_id(TRAY_ID)
         .tooltip("Screenshot Commander")
         .menu(&menu)
         .show_menu_on_left_click(true)

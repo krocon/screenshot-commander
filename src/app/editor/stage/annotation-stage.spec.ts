@@ -1,7 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { FakeMeasurer, RETINA_SHOT, click, drag, pointer } from '../../testing/fakes';
-import { ArrowAnnotation, HighlightAnnotation, TextAnnotation } from '../models/annotation';
+import {
+  ArrowAnnotation,
+  HighlightAnnotation,
+  PenAnnotation,
+  TextAnnotation,
+} from '../models/annotation';
 import { EditorDocument } from '../services/editor-document';
 import { EditorUi } from '../services/editor-ui';
 import { TextMeasurer } from '../services/text-measurer';
@@ -133,6 +138,148 @@ describe('AnnotationStage', () => {
       drag(layer, layer, [380, 280], [900, 900]);
       await render();
       expect(only<ArrowAnnotation>('arrow')).toMatchObject({ x2: 800, y2: 600 });
+    });
+  });
+
+  describe('freehand lines', () => {
+    beforeEach(() => ui.tool.set('pen'));
+
+    /** A stroke through several points, like a real pointer trail. */
+    function stroke(points: readonly (readonly [number, number])[]): void {
+      const [first, ...rest] = points;
+      pointer(layer, 'pointerdown', first[0], first[1]);
+      for (const [x, y] of rest) {
+        pointer(layer, 'pointermove', x, y);
+      }
+      const last = points[points.length - 1];
+      pointer(layer, 'pointerup', last[0], last[1]);
+    }
+
+    it('follow the pointer and are thick enough to be seen', async () => {
+      stroke([
+        [100, 100],
+        [120, 110],
+        [140, 100],
+        [160, 110],
+      ]);
+      await render();
+
+      const line = only<PenAnnotation>('pen');
+      expect(line.points[0]).toEqual({ x: 200, y: 200 });
+      expect(line.points.at(-1)).toEqual({ x: 320, y: 220 });
+      expect(line.points).toHaveLength(4);
+      expect(line.color).toBe('#F04438');
+      // 6 CSS pixels wide, i.e. 12 image pixels on a 2x screenshot.
+      expect(line.strokeWidth).toBe(12);
+
+      const paths = layer.querySelectorAll('[data-type="pen"] path');
+      expect(paths).toHaveLength(3);
+      expect(paths[1].getAttribute('stroke')).toBe('#F04438');
+      expect(paths[1].getAttribute('stroke-width')).toBe('12');
+      expect(paths[1].getAttribute('d')).toMatch(/^M200 200Q/);
+    });
+
+    it('use the colour and width chosen for the tool', async () => {
+      ui.setColor('pen', '#171717');
+      ui.penWidth.set(10);
+      stroke([
+        [100, 100],
+        [150, 130],
+      ]);
+      await render();
+      expect(only<PenAnnotation>('pen')).toMatchObject({ color: '#171717', strokeWidth: 20 });
+    });
+
+    it('skip points that are closer together than the eye can tell', async () => {
+      stroke([
+        [100, 100],
+        [104, 100],
+        [104.5, 100],
+        [105, 100.5],
+        [112, 100],
+      ]);
+      await render();
+      expect(only<PenAnnotation>('pen').points).toHaveLength(3);
+    });
+
+    it('are not created by a click', async () => {
+      click(layer, layer, 100, 100);
+      stroke([
+        [100, 100],
+        [101, 101],
+      ]);
+      await render();
+      expect(doc.isEmpty()).toBe(true);
+    });
+
+    it('stay unselected, so the next stroke can cross the previous one', async () => {
+      stroke([
+        [100, 100],
+        [200, 100],
+      ]);
+      await render();
+      expect(ui.selectedId()).toBeNull();
+      const first = only<PenAnnotation>('pen');
+
+      // Start the second stroke right on top of the first.
+      const grab = layer.querySelector(`[data-id="${first.id}"]`)!;
+      pointer(grab, 'pointerdown', 150, 100);
+      pointer(layer, 'pointermove', 150, 140);
+      pointer(layer, 'pointerup', 150, 180);
+      await render();
+
+      expect(doc.annotations()).toHaveLength(2);
+      expect(doc.get(first.id)).toBe(first);
+    });
+
+    it('are one undo step each', async () => {
+      stroke([
+        [100, 100],
+        [120, 130],
+        [160, 100],
+      ]);
+      stroke([
+        [200, 100],
+        [220, 130],
+      ]);
+      await render();
+      expect(doc.annotations()).toHaveLength(2);
+      doc.undo();
+      expect(doc.annotations()).toHaveLength(1);
+      doc.undo();
+      expect(doc.isEmpty()).toBe(true);
+    });
+
+    it('are selected and moved as a whole with the select tool', async () => {
+      stroke([
+        [100, 100],
+        [200, 100],
+      ]);
+      await render();
+      const id = only<PenAnnotation>('pen').id;
+      ui.tool.set('select');
+      await render();
+
+      drag(node(id), layer, [150, 100], [170, 130]);
+      await render();
+
+      expect(ui.selectedId()).toBe(id);
+      expect((doc.get(id) as PenAnnotation).points).toEqual([
+        { x: 240, y: 260 },
+        { x: 440, y: 260 },
+      ]);
+      // A frame shows the selection; a freehand line has no handles.
+      expect(layer.querySelector('.frame')).not.toBeNull();
+      expect(root().querySelectorAll('[data-handle]')).toHaveLength(0);
+    });
+
+    it('stay inside the picture', async () => {
+      stroke([
+        [380, 280],
+        [900, 900],
+      ]);
+      await render();
+      expect(only<PenAnnotation>('pen').points.at(-1)).toEqual({ x: 800, y: 600 });
     });
   });
 

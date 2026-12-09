@@ -162,6 +162,61 @@ export function arrowPath(
   ].join('');
 }
 
+// --- Freehand lines ---------------------------------------------------------
+
+/**
+ * A freehand line as SVG path data. The corners of the recorded polyline are
+ * rounded with quadratic curves through the midpoints of its segments, which
+ * turns a shaky mouse trail into a smooth stroke without moving its ends.
+ */
+export function penPath(points: readonly Point[]): string {
+  if (points.length < 2) {
+    return '';
+  }
+  const at = (point: Point) => `${round(point.x)} ${round(point.y)}`;
+  const first = points[0];
+  const last = points[points.length - 1];
+  if (points.length === 2) {
+    return `M${at(first)}L${at(last)}`;
+  }
+  const parts = [`M${at(first)}`];
+  for (let index = 1; index < points.length - 1; index++) {
+    const corner = points[index];
+    const next = points[index + 1];
+    const middle = { x: (corner.x + next.x) / 2, y: (corner.y + next.y) / 2 };
+    parts.push(`Q${at(corner)} ${at(middle)}`);
+  }
+  parts.push(`L${at(last)}`);
+  return parts.join('');
+}
+
+/** The smallest rectangle around a set of points. */
+export function boundsOfPoints(points: readonly Point[]): Rect {
+  if (points.length === 0) {
+    return { x: 0, y: 0, width: 0, height: 0 };
+  }
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  for (const point of points) {
+    left = Math.min(left, point.x);
+    top = Math.min(top, point.y);
+    right = Math.max(right, point.x);
+    bottom = Math.max(bottom, point.y);
+  }
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+/** Length of the polyline through the points. */
+export function polylineLength(points: readonly Point[]): number {
+  let length = 0;
+  for (let index = 1; index < points.length; index++) {
+    length += distance(points[index - 1], points[index]);
+  }
+  return length;
+}
+
 /** Snaps the direction from `origin` to `point` to multiples of 45°. */
 export function snapToAngle(origin: Point, point: Point, stepDegrees = 45): Point {
   const length = distance(origin, point);

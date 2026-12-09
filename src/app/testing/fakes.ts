@@ -33,6 +33,9 @@ export const TEST_SETTINGS: Settings = {
   textColor: '#F04438',
   highlightColor: '#FACC15',
   highlightOpacity: 0.4,
+  penColor: '#F04438',
+  penWidth: 6,
+  language: 'auto',
   closeAfterCopy: false,
 };
 
@@ -138,7 +141,11 @@ export class FakeBackend extends Backend {
   override async updateSettings(settings: Settings): Promise<SettingsOutcome> {
     this.record('updateSettings', settings);
     this.maybeFail();
-    return { settings, shortcut: { ...TEST_SHORTCUT, accelerator: settings.shortcut } };
+    return {
+      settings,
+      shortcut: { ...TEST_SHORTCUT, accelerator: settings.shortcut },
+      language: settings.language === 'auto' ? this.boot.language : settings.language,
+    };
   }
   override async setShortcutPaused(paused: boolean): Promise<ShortcutStatus> {
     this.record('setShortcutPaused', paused);

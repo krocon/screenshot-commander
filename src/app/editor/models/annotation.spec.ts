@@ -2,6 +2,7 @@ import {
   Annotation,
   ArrowAnnotation,
   HighlightAnnotation,
+  PenAnnotation,
   TextAnnotation,
   inPaintOrder,
   newAnnotationId,
@@ -39,6 +40,18 @@ const text = (id: string): TextAnnotation => ({
   fontWeight: 700,
 });
 
+const pen = (id: string): PenAnnotation => ({
+  id,
+  type: 'pen',
+  color: '#16A34A',
+  points: [
+    { x: 10, y: 20 },
+    { x: 40, y: 25 },
+    { x: 70, y: 20 },
+  ],
+  strokeWidth: 6,
+});
+
 describe('annotation model', () => {
   it('orders layers highlight < arrow < text and keeps creation order inside a layer', () => {
     const list: Annotation[] = [
@@ -50,6 +63,11 @@ describe('annotation model', () => {
       text('t2'),
     ];
     expect(inPaintOrder(list).map((a) => a.id)).toEqual(['h1', 'h2', 'a1', 'a2', 't1', 't2']);
+  });
+
+  it('keeps freehand lines and arrows in one layer, between highlights and text', () => {
+    const list: Annotation[] = [text('t1'), pen('p1'), arrow('a1'), highlight('h1'), pen('p2')];
+    expect(inPaintOrder(list).map((a) => a.id)).toEqual(['h1', 'p1', 'a1', 'p2', 't1']);
   });
 
   it('does not modify the list it orders', () => {
@@ -68,6 +86,14 @@ describe('annotation model', () => {
     });
     expect(translate(highlight('h'), 5, -10)).toEqual({ ...highlight('h'), x: 15, y: 10 });
     expect(translate(text('t'), 5, -10)).toEqual({ ...text('t'), x: 15, y: 10 });
+    expect(translate(pen('p'), 5, -10)).toEqual({
+      ...pen('p'),
+      points: [
+        { x: 15, y: 10 },
+        { x: 45, y: 15 },
+        { x: 75, y: 10 },
+      ],
+    });
   });
 
   it('creates unique ids', () => {

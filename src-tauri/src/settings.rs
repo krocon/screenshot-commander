@@ -18,6 +18,11 @@ pub const MIN_HIGHLIGHT_OPACITY: f64 = 0.15;
 pub const MAX_HIGHLIGHT_OPACITY: f64 = 0.8;
 pub const DEFAULT_HIGHLIGHT_OPACITY: f64 = 0.4;
 
+/// Freehand line width in logical pixels.
+pub const MIN_PEN_WIDTH: f64 = 2.0;
+pub const MAX_PEN_WIDTH: f64 = 24.0;
+pub const DEFAULT_PEN_WIDTH: f64 = 6.0;
+
 const FILE_NAME: &str = "settings.json";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -31,6 +36,11 @@ pub struct Settings {
     pub text_color: String,
     pub highlight_color: String,
     pub highlight_opacity: f64,
+    pub pen_color: String,
+    /// Width of freehand lines in logical pixels.
+    pub pen_width: f64,
+    /// `auto` (follow the system) or a language code such as `de`.
+    pub language: String,
     /// Hide the editor after a successful copy.
     pub close_after_copy: bool,
 }
@@ -44,6 +54,9 @@ impl Default for Settings {
             text_color: COLOR_RED.to_owned(),
             highlight_color: COLOR_YELLOW.to_owned(),
             highlight_opacity: DEFAULT_HIGHLIGHT_OPACITY,
+            pen_color: COLOR_RED.to_owned(),
+            pen_width: DEFAULT_PEN_WIDTH,
+            language: crate::i18n::AUTO.to_owned(),
             close_after_copy: false,
         }
     }
@@ -68,6 +81,7 @@ impl Settings {
             (&mut self.arrow_color, defaults.arrow_color),
             (&mut self.text_color, defaults.text_color),
             (&mut self.highlight_color, defaults.highlight_color),
+            (&mut self.pen_color, defaults.pen_color),
         ] {
             *color = normalize_color(color).unwrap_or(fallback);
         }
@@ -78,6 +92,14 @@ impl Settings {
         } else {
             DEFAULT_HIGHLIGHT_OPACITY
         };
+
+        self.pen_width = if self.pen_width.is_finite() {
+            self.pen_width.clamp(MIN_PEN_WIDTH, MAX_PEN_WIDTH).round()
+        } else {
+            DEFAULT_PEN_WIDTH
+        };
+
+        self.language = crate::i18n::sanitize_setting(&self.language);
 
         self
     }
@@ -170,6 +192,10 @@ mod tests {
         assert!((0.35..=0.45).contains(&settings.highlight_opacity));
         assert!(!settings.close_after_copy);
         assert_eq!(settings.save_directory, None);
+        assert_eq!(settings.pen_color, "#F04438");
+        // Thick enough to be seen at a glance.
+        assert!(settings.pen_width >= 5.0);
+        assert_eq!(settings.language, "auto");
     }
 
     #[test]
@@ -181,6 +207,9 @@ mod tests {
             text_color: "#12345".into(),
             highlight_color: "#16a34a".into(),
             highlight_opacity: 7.0,
+            pen_color: "blue".into(),
+            pen_width: 500.0,
+            language: "Klingon".into(),
             close_after_copy: true,
         }
         .sanitized("Ctrl+Shift+4");
@@ -191,17 +220,41 @@ mod tests {
         assert_eq!(settings.text_color, COLOR_RED);
         assert_eq!(settings.highlight_color, "#16A34A");
         assert_eq!(settings.highlight_opacity, MAX_HIGHLIGHT_OPACITY);
+        assert_eq!(settings.pen_color, COLOR_RED);
+        assert_eq!(settings.pen_width, MAX_PEN_WIDTH);
+        assert_eq!(settings.language, "auto");
         assert!(settings.close_after_copy);
     }
 
     #[test]
-    fn nan_opacity_is_replaced() {
+    fn nan_values_are_replaced() {
         let settings = Settings {
             highlight_opacity: f64::NAN,
+            pen_width: f64::NAN,
             ..Settings::default()
         }
         .sanitized("Ctrl+Shift+4");
         assert_eq!(settings.highlight_opacity, DEFAULT_HIGHLIGHT_OPACITY);
+        assert_eq!(settings.pen_width, DEFAULT_PEN_WIDTH);
+    }
+
+    #[test]
+    fn pen_width_and_language_are_normalised() {
+        let settings = Settings {
+            pen_width: 0.4,
+            language: " PL ".into(),
+            ..Settings::default()
+        }
+        .sanitized("Ctrl+Shift+4");
+        assert_eq!(settings.pen_width, MIN_PEN_WIDTH);
+        assert_eq!(settings.language, "pl");
+
+        let settings = Settings {
+            pen_width: 7.6,
+            ..Settings::default()
+        }
+        .sanitized("Ctrl+Shift+4");
+        assert_eq!(settings.pen_width, 8.0);
     }
 
     #[test]

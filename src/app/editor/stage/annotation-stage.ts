@@ -18,6 +18,7 @@ import {
   Annotation,
   ArrowAnnotation,
   HighlightAnnotation,
+  PenAnnotation,
   TextAnnotation,
   newAnnotationId,
   translate,
@@ -29,12 +30,15 @@ import {
   Rect,
   ResizeHandle,
   arrowPath,
+  boundsOfPoints,
   clampPoint,
   distance,
   expandRect,
   handlePoint,
   highlightRadius,
   oppositeHandle,
+  penPath,
+  polylineLength,
   rectFromPoints,
   resizeRect,
   snapToAngle,
@@ -50,7 +54,7 @@ import {
   layoutText,
   textHaloWidth,
 } from '../models/text-layout';
-import { arrowHaloWidth } from '../services/annotation-renderer';
+import { arrowHaloWidth, penHaloWidth } from '../services/annotation-renderer';
 import { EditorDocument } from '../services/editor-document';
 import { ARROW_WIDTH, EditorUi } from '../services/editor-ui';
 import { TextMeasurer } from '../services/text-measurer';
@@ -88,6 +92,9 @@ const DRAG_THRESHOLD = 3;
 /** Smallest objects that can be drawn, in CSS pixels. */
 const MIN_ARROW_LENGTH = 8;
 const MIN_HIGHLIGHT_SIDE = 3;
+const MIN_PEN_LENGTH = 4;
+/** Distance between recorded points of a freehand line, in CSS pixels. */
+const PEN_POINT_SPACING = 2;
 
 const RESIZE_CURSORS: Readonly<Record<ResizeHandle, string>> = {
   nw: 'nwse-resize',
@@ -169,6 +176,43 @@ const RESIZE_CURSORS: Readonly<Record<ResizeHandle, string>> = {
                     [attr.x2]="item.x2"
                     [attr.y2]="item.y2"
                     [attr.stroke-width]="hitWidth(item)"
+                  />
+                </g>
+              }
+              @case ('pen') {
+                @let line = pathOf(item);
+                <g
+                  class="annotation"
+                  data-type="pen"
+                  pointer-events="none"
+                  [class.inert]="!interactive(item)"
+                >
+                  <path
+                    fill="none"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    [attr.d]="line"
+                    [attr.stroke]="halo(item.color)"
+                    [attr.stroke-width]="penHalo(item)"
+                  />
+                  <path
+                    fill="none"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    [attr.d]="line"
+                    [attr.stroke]="item.color"
+                    [attr.stroke-width]="item.strokeWidth"
+                  />
+                  <!-- Only the line itself can be grabbed, not the area it encloses. -->
+                  <path
+                    fill="none"
+                    stroke="transparent"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    pointer-events="stroke"
+                    [attr.data-id]="item.id"
+                    [attr.d]="line"
+                    [attr.stroke-width]="grabWidth(item.strokeWidth)"
                   />
                 </g>
               }
@@ -468,6 +512,11 @@ export class AnnotationStage {
         return selected;
       case 'text':
         return expandRect(this.textBox(selected), this.unit() * 4);
+      case 'pen':
+        return expandRect(
+          boundsOfPoints(selected.points),
+          selected.strokeWidth / 2 + this.unit() * 4,
+        );
       default:
         return null;
     }
@@ -498,6 +547,9 @@ export class AnnotationStage {
           cursor: RESIZE_CURSORS[id],
         }));
       }
+      case 'pen':
+        // A freehand line is moved as a whole; it has no handles.
+        return [];
     }
   });
 
@@ -588,9 +640,21 @@ export class AnnotationStage {
     return textHaloWidth(text.fontSize);
   }
 
-  /** Arrows are thin: give them a comfortably wide grab area. */
+  /** Lines are thin: give them a comfortably wide grab area. */
   protected hitWidth(arrow: ArrowAnnotation): number {
-    return Math.max(arrow.strokeWidth, this.unit() * 16);
+    return this.grabWidth(arrow.strokeWidth);
+  }
+
+  protected grabWidth(strokeWidth: number): number {
+    return Math.max(strokeWidth, this.unit() * 16);
+  }
+
+  protected pathOf(pen: PenAnnotation): string {
+    return penPath(pen.points);
+  }
+
+  protected penHalo(pen: PenAnnotation): number {
+    return penHaloWidth(pen);
   }
 
   /**
@@ -682,6 +746,9 @@ export class AnnotationStage {
         break;
       case 'arrow':
         this.beginDrag(event, this.drawArrow(point));
+        break;
+      case 'pen':
+        this.beginDrag(event, this.drawPen(point));
         break;
       case 'select':
         break;
@@ -782,6 +849,8 @@ export class AnnotationStage {
         };
       case 'text':
         return this.textScaleDrag(selected, handle as ResizeHandle, start);
+      case 'pen':
+        return this.moveDrag(selected, start);
     }
   }
 
@@ -849,6 +918,39 @@ export class AnnotationStage {
           this.doc.cancelGesture();
         } else if (this.doc.commitGesture('add-arrow')) {
           this.ui.selectedId.set(base.id);
+        }
+      },
+    };
+  }
+
+  /**
+   * Freehand line: records the pointer trail. The finished line is not
+   * selected, so the next stroke can start right next to it or cross it.
+   */
+  private drawPen(start: Point): DragBehaviour {
+    const shot = this.shot();
+    const origin = clampPoint(start, shot.width, shot.height);
+    const base = {
+      id: newAnnotationId(),
+      type: 'pen',
+      color: this.ui.colors().pen,
+      strokeWidth: this.ui.penWidth() * shot.scaleFactor,
+    } as const;
+    let points: Point[] = [origin];
+    return {
+      update: (point) => {
+        const next = clampPoint(point, shot.width, shot.height);
+        if (distance(points[points.length - 1], next) < this.unit() * PEN_POINT_SPACING) {
+          return;
+        }
+        points = [...points, next];
+        this.doc.preview({ ...base, points });
+      },
+      finish: () => {
+        if (polylineLength(points) < this.unit() * MIN_PEN_LENGTH) {
+          this.doc.cancelGesture();
+        } else {
+          this.doc.commitGesture('add-pen');
         }
       },
     };

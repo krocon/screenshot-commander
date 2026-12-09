@@ -3,11 +3,12 @@ import {
   Annotation,
   ArrowAnnotation,
   HighlightAnnotation,
+  PenAnnotation,
   TextAnnotation,
 } from '../models/annotation';
-import { arrowPath } from '../models/geometry';
+import { arrowPath, penPath } from '../models/geometry';
 import { layoutText, textHaloWidth } from '../models/text-layout';
-import { arrowHaloWidth, renderAnnotations } from './annotation-renderer';
+import { arrowHaloWidth, penHaloWidth, renderAnnotations } from './annotation-renderer';
 
 /** Stands in for the browser's Path2D, which jsdom does not have. */
 class FakePath2D {
@@ -24,6 +25,7 @@ class RecordingContext {
   strokeStyle = '#000000';
   lineWidth = 1;
   lineJoin = 'miter';
+  lineCap = 'butt';
   font = '10px sans-serif';
   textBaseline = 'alphabetic';
   textAlign = 'start';
@@ -37,6 +39,7 @@ class RecordingContext {
       strokeStyle: this.strokeStyle,
       lineWidth: this.lineWidth,
       lineJoin: this.lineJoin,
+      lineCap: this.lineCap,
       font: this.font,
     };
   }
@@ -101,6 +104,18 @@ const text: TextAnnotation = {
   fontWeight: 700,
 };
 
+const pen: PenAnnotation = {
+  id: 'p',
+  type: 'pen',
+  color: '#171717',
+  points: [
+    { x: 400, y: 100 },
+    { x: 450, y: 160 },
+    { x: 520, y: 120 },
+  ],
+  strokeWidth: 12,
+};
+
 function render(annotations: readonly Annotation[]): Operation[] {
   const context = new RecordingContext();
   renderAnnotations(
@@ -146,6 +161,29 @@ describe('renderAnnotations (export path)', () => {
       }),
       expect.objectContaining({ op: 'fill', path: outline, fillStyle: '#F04438', globalAlpha: 1 }),
     ]);
+  });
+
+  it('paints a freehand line as a round stroke over a slightly wider contrast stroke', () => {
+    const operations = render([pen]);
+    const line = penPath(pen.points);
+    expect(operations).toEqual([
+      expect.objectContaining({
+        op: 'stroke',
+        path: line,
+        strokeStyle: '#FFFFFF',
+        lineWidth: penHaloWidth(pen),
+        lineCap: 'round',
+        lineJoin: 'round',
+      }),
+      expect.objectContaining({
+        op: 'stroke',
+        path: line,
+        strokeStyle: '#171717',
+        lineWidth: 12,
+        lineCap: 'round',
+      }),
+    ]);
+    expect(penHaloWidth(pen)).toBeGreaterThan(pen.strokeWidth);
   });
 
   it('paints text at the layout baselines, all outlines before all fills', () => {
@@ -216,5 +254,6 @@ describe('renderAnnotations (export path)', () => {
   it('ignores degenerate shapes', () => {
     expect(render([{ ...highlight, width: 0 }])).toEqual([]);
     expect(render([{ ...arrow, x2: arrow.x1, y2: arrow.y1 }])).toEqual([]);
+    expect(render([{ ...pen, points: [pen.points[0]] }])).toEqual([]);
   });
 });
