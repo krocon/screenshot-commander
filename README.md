@@ -1,81 +1,94 @@
-# Screenshot Commander
+**English** · [Deutsch](README-de.md) · [Français](README-fr.md) · [Español](README-es.md) · [Polski](README-pl.md) · [Русский](README-ru.md)
 
-Ein kleiner, schneller Screenshot- und Markierungshelfer für macOS, Windows und Linux:
+<p align="center">
+  <img src="src-tauri/icons/128x128.png" width="96" height="96" alt="Screenshot Commander icon">
+</p>
 
-**Tastenkürzel drücken → Bereich aufziehen → kurz markieren und kommentieren → PNG kopieren → in eine KI oder eine andere Anwendung einfügen.**
+<h1 align="center">Screenshot Commander</h1>
 
-Textkommentare, halbtransparente Marker und Pfeile bleiben einzeln auswählbare, verschiebbare Objekte, bis das Bild kopiert oder gespeichert wird. Die App ist bewusst kein Bildbearbeitungsprogramm.
+<p align="center">
+  <b>Press a shortcut, drag over an area, mark it up, copy it as PNG –<br>
+  and paste it into an AI chat or any other app. For macOS, Windows and Linux.</b>
+</p>
 
-Gebaut mit Tauri 2 (Rust) und Angular 22 (zoneless, Signals, Standalone Components).
+Screenshot Commander is a small, fast screenshot and markup helper. Text notes, translucent highlights, arrows and freehand lines stay separate objects that you can select, move and change until you copy or save the picture. It is deliberately not an image editor.
 
-## Bedienung
+Built with Tauri 2 (Rust) and Angular 22 (zoneless, signals, standalone components).
 
-1. **Tastenkürzel** drücken (Standard `Ctrl+Shift+4`, siehe [Tastenkürzel](#globales-tastenkürzel)) oder im Tray-Menü „Neuer Screenshot“ wählen.
-2. Der Bildschirm wird eingefroren und abgedunkelt. **Bereich aufziehen**; die Größe in Pixeln wird angezeigt. `Esc` oder Rechtsklick bricht ab, ein bloßer Klick wird ignoriert.
-3. Der Ausschnitt öffnet sich im **Editor**. Pfeil, Text oder Marker wählen und loslegen.
-4. **Kopieren** legt das fertige Bild als PNG in die Zwischenablage. Der Editor bleibt offen.
+## How it works
 
-Das Fenster zu schließen beendet die App nicht: Sie läuft im Tray bzw. in der Menüleiste weiter, damit das Tastenkürzel verfügbar bleibt. Beenden über das Tray-Menü (macOS zusätzlich `⌘Q`).
+1. Press the **shortcut** (default `Ctrl+Shift+4`, see [Global shortcut](#global-shortcut)) or choose “New Screenshot” in the tray menu.
+2. The screen freezes and dims. **Drag over an area**; its size in pixels is shown. `Esc` or a right click cancels, a mere click is ignored.
+3. The area opens in the **editor**. Pick a tool and start.
+4. **Copy** puts the finished picture on the clipboard as PNG. The editor stays open.
 
-### Werkzeuge
+Closing the window does not quit the app: it keeps running in the tray or menu bar so the shortcut stays available. Quit from the tray menu (on macOS also `⌘Q`).
 
-| Werkzeug   | Taste | Verhalten                                                                                                                                              |
-| ---------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Auswählen  | `V`   | Objekt anklicken, ziehen, an den Griffen ändern. Doppelklick auf einen Text bearbeitet ihn.                                                              |
-| Text       | `T`   | Klick setzt einen Text, sofort tippen. `Enter` = neue Zeile, `Esc` oder Klick daneben beendet. Klick auf vorhandenen Text bearbeitet ihn.               |
-| Textmarker | `H`   | Rechteck aufziehen, standardmäßig gelb mit 40 % Deckkraft.                                                                                              |
-| Pfeil      | `A`   | Von Anfang zur Spitze ziehen. `Shift` rastet auf 45°-Schritte. Start- und Endpunkt haben eigene Griffe.                                                 |
+### Tools
 
-- **Farben** `1`–`4`: Rot `#F04438`, Grün `#16A34A`, Gelb `#FACC15`, Schwarz `#171717`. Die Farbe gilt für das aktive Werkzeug (und wird je Werkzeug gemerkt) oder färbt das ausgewählte Objekt um.
-- **Textgröße** (A / A) und **Marker-Deckkraft** (Regler) erscheinen in der Leiste, solange sie etwas bewirken. Ziehen an einer Ecke eines Textes skaliert die Schrift.
-- `Entf`/`Backspace` löscht das ausgewählte Objekt, `Esc` geht schrittweise zurück (Ziehen abbrechen → Auswahl aufheben → Auswahlwerkzeug).
-- `⌘/Ctrl+Z` rückgängig, `⇧⌘Z` bzw. `Ctrl+Y` wiederholen, `⌘/Ctrl+C` kopieren, `⌘/Ctrl+S` speichern (nativer Dialog).
-- Mit einem Zeichenwerkzeug reagiert nur das gerade ausgewählte Objekt auf die Maus. Vorhandene Objekte blockieren also nie das Zeichnen eines neuen darüber.
+| Tool          | Key | What it does                                                                                                           |
+| ------------- | --- | ---------------------------------------------------------------------------------------------------------------------- |
+| Select        | `V` | Click an object, drag it, change it with its handles. Double-click a text to edit it.                                  |
+| Text          | `T` | Click to place a text and type right away. `Enter` starts a new line, `Esc` or a click elsewhere finishes.             |
+| Highlighter   | `H` | Drag a rectangle; yellow at 40 % opacity by default.                                                                   |
+| Arrow         | `A` | Drag from tail to tip. `Shift` snaps to 45° steps. Tail and tip have their own handles.                                |
+| Freehand line | `P` | Draw with the mouse button held down. The line is smoothed; its width is adjustable (6 px by default).                 |
 
-**Ebenen:** Marker liegen immer unten, Pfeile darüber, Text ganz oben; innerhalb einer Ebene liegt das neuere Objekt vorn.
+- **Colours** `1`–`4`: red `#F04438`, green `#16A34A`, yellow `#FACC15`, black `#171717`. A colour applies to the active tool (and is remembered per tool) or recolours the selected object.
+- **Text size**, **highlighter opacity** and **line width** appear in the toolbar while they apply. Dragging a corner of a text scales its font.
+- `Delete`/`Backspace` removes the selected object. `Esc` backs out one step at a time (cancel a drag → clear the selection → select tool).
+- `⌘/Ctrl+Z` undo, `⇧⌘Z` or `Ctrl+Y` redo, `⌘/Ctrl+C` copy, `⌘/Ctrl+S` save (native dialog).
+- With a drawing tool only the currently selected object reacts to the mouse, so existing objects never get in the way of drawing a new one on top.
 
-### Einstellungen
+**Layers:** highlights are always at the bottom, arrows and freehand lines above them, text on top; within a layer the newer object is in front.
 
-Zahnrad-Symbol in der Leiste: globales Tastenkürzel, Speicherordner, Standardfarben für Pfeil/Text/Marker, Marker-Deckkraft, „Fenster nach dem Kopieren schließen“. Jede Änderung gilt sofort. Gespeichert wird in `settings.json` im Konfigurationsordner der App.
+### Settings
 
-### Globales Tastenkürzel
+The sliders icon in the toolbar: global shortcut, save folder, default colours for arrow, text, highlighter and freehand line, highlighter opacity, freehand line width, language, and “close the window after copying”. Every change takes effect immediately. Settings are stored in `settings.json` in the app's configuration folder.
+
+### Global shortcut
 
 - **Windows, Linux (X11):** `Ctrl+Shift+4`.
-- **macOS:** `⌘⇧4` gehört dem System-Screenshot. Solange dieser Kurzbefehl in den Systemeinstellungen aktiv ist, verwendet die App `⌃⇧4`. Ist er dort abgeschaltet (Tastatur › Tastaturkurzbefehle › Bildschirmfotos), nimmt die App beim ersten Start `⌘⇧4`. Wählt man ein Kürzel, das macOS selbst belegt, weist die App darauf hin.
-- **Linux (Wayland):** Apps können dort keine globalen Kürzel registrieren. Stattdessen in den Tastatureinstellungen des Desktops ein Kürzel für den Befehl `screenshot-commander --capture` anlegen. Der Aufruf wird an die laufende Instanz weitergereicht.
+- **macOS:** `⌘⇧4` belongs to the system screenshot. As long as that shortcut is active in System Settings, the app uses `⌃⇧4`. If it is switched off there (Keyboard › Keyboard Shortcuts › Screenshots), the app takes `⌘⇧4` on first start. If you choose a shortcut that macOS uses itself, the app tells you.
+- **Linux (Wayland):** apps cannot register global shortcuts there. Add a shortcut for the command `screenshot-commander --capture` in your desktop's keyboard settings instead; the call is passed on to the running instance.
 
-Kommandozeile: `--capture` startet sofort eine Aufnahme, `--hidden` startet ohne Fenster im Tray.
+Command line: `--capture` starts a capture right away, `--hidden` starts in the tray without a window.
 
-## Plattformen
+### Languages
 
-Ehrlicher Stand: **Ausgeführt und geprüft wurde bisher nur macOS.** Windows und Linux sind implementiert und kompilieren, wurden aber noch auf keinem echten System gestartet.
+German, English, Spanish, French, Polish and Russian. The app follows the system language and falls back to English; the language can also be chosen in the settings.
 
-| Plattform           | Aufnahme                                   | Bereichsauswahl                     | Tastenkürzel            | Zwischenablage                         | Stand                                                                                   |
-| ------------------- | ------------------------------------------ | ----------------------------------- | ----------------------- | -------------------------------------- | --------------------------------------------------------------------------------------- |
-| macOS 11+           | CoreGraphics (über `xcap`)                 | eigenes Overlay je Display          | ja                      | `public.png` auf dem Pasteboard        | **getestet** auf macOS 27.2, Apple Silicon, ein Retina-Display (2x)                      |
-| Windows 10/11       | GDI (über `xcap`)                          | eigenes Overlay je Monitor          | ja                      | `PNG` + `CF_DIBV5` (über `arboard`)    | Typprüfung für `x86_64-pc-windows-msvc` bestanden, **nicht ausgeführt**                  |
-| Linux X11           | XCB (über `xcap`)                          | eigenes Overlay je Monitor          | ja (X11-Grab)           | `image/png` (über `arboard`)           | in Debian-Container kompiliert, Rust-Tests grün, **nicht ausgeführt**                    |
-| Linux Wayland       | XDG-Desktop-Portal (`Screenshot`, interaktiv) | Auswahl-UI des Desktops             | nein, siehe `--capture` | data-control-Protokoll oder XWayland   | kompiliert, **nicht ausgeführt**; hängt von Portal und Compositor ab                     |
+## Platforms
 
-Nicht getestet sind insbesondere: mehrere Monitore, gemischte Skalierungen, Windows mit 125/150 % DPI, GNOME und KDE unter Wayland sowie X11-Fenstermanager außerhalb der Standard-Desktops.
+Honest status: **only macOS has been run and checked so far.** Windows and Linux are implemented and compile, but have not been started on a real system yet.
 
-### Bekannte Einschränkungen
+| Platform      | Capture                                        | Selecting an area            | Shortcut            | Clipboard                             | Status                                                                 |
+| ------------- | ---------------------------------------------- | ---------------------------- | ------------------- | ------------------------------------- | ---------------------------------------------------------------------- |
+| macOS 11+     | CoreGraphics (via `xcap`)                      | own overlay per display      | yes                 | `public.png` on the pasteboard        | **tested** on macOS 27.2, Apple Silicon, one Retina display (2x)       |
+| Windows 10/11 | GDI (via `xcap`)                               | own overlay per monitor      | yes                 | `PNG` + `CF_DIBV5` (via `arboard`)    | type-checks for `x86_64-pc-windows-msvc`, **not run**                  |
+| Linux X11     | XCB (via `xcap`)                               | own overlay per monitor      | yes (X11 grab)      | `image/png` (via `arboard`)           | compiled in a Debian container, Rust tests pass, **not run**           |
+| Linux Wayland | XDG desktop portal (`Screenshot`, interactive) | the desktop's own selection  | no, see `--capture` | data-control protocol or XWayland     | compiled, **not run**; depends on portal and compositor                |
 
-- **Auswahl pro Monitor.** Jedes Display bekommt ein eigenes Overlay; eine Auswahl kann keine Monitorgrenze überqueren.
-- **macOS-Berechtigung.** Beim ersten Aufnahmeversuch fragt macOS nach „Bildschirmaufnahme“. Nach dem Erlauben muss die App neu gestartet werden. Ohne Berechtigung zeigt die App eine Erklärung mit Knopf zu den Systemeinstellungen. Entwickler-Builds sind nur ad hoc signiert: Nach jedem Neubau gilt die erteilte Berechtigung nicht mehr (`tccutil reset ScreenCapture com.krocon.screenshot-commander`, dann neu erlauben).
-- **macOS, veraltete Aufnahme-API.** `xcap` nutzt `CGWindowListCreateImage`. Das funktioniert auf macOS 27, ist aber von Apple abgekündigt; ein Wechsel auf ScreenCaptureKit wäre der nächste Schritt und betrifft nur `capture.rs`.
-- **Farbprofil.** Die Pixel werden unverändert übernommen, es wird kein ICC-Profil eingebettet. Auf Wide-Gamut-Displays können Farben in anderen Programmen minimal anders gesättigt erscheinen. Nicht untersucht.
-- **Gesperrter oder ausgeschalteter Bildschirm.** Die App meldet „kein Bildschirm gefunden“.
-- **Wayland.** Auswahl und Aufnahme übernimmt das Portal des Desktops; Aussehen und Bedienung dieses Schritts bestimmt also GNOME/KDE. Die Portal-Aufnahme liefert keinen Skalierungsfaktor, der Editor nimmt den des eigenen Fensters. Ob die Zwischenablage ohne XWayland funktioniert, hängt davon ab, ob der Compositor das data-control-Protokoll anbietet.
-- **Linux-Tray.** Das Tray-Symbol braucht AppIndicator-Unterstützung (unter GNOME eine Erweiterung). Ohne Symbol holt ein erneuter Start der App das Fenster zurück.
-- **Text.** Kein automatischer Zeilenumbruch; die „Textbox-Größe“ ändert die Schriftgröße.
-- **Overlay über Vollbild-Apps und auf weiteren Spaces (macOS)** ist vorgesehen, aber ungetestet.
+Not tested in particular: several monitors, mixed scale factors, Windows at 125/150 % DPI, GNOME and KDE under Wayland, and X11 window managers outside the standard desktops.
 
-## Entwicklung
+### Known limitations
 
-Voraussetzungen: Node.js 22 oder neuer, Rust 1.92 oder neuer, dazu die [Tauri-Voraussetzungen](https://tauri.app/start/prerequisites/) der jeweiligen Plattform.
+- **Selection per monitor.** Each display gets its own overlay; a selection cannot cross a monitor border.
+- **macOS permission.** On the first capture macOS asks for “Screen Recording”. After allowing it the app has to be restarted. Without the permission the app shows an explanation with a button to System Settings. Developer builds are only ad-hoc signed: after every rebuild the permission no longer applies (`tccutil reset ScreenCapture com.krocon.screenshot-commander`, then allow again).
+- **macOS, deprecated capture API.** `xcap` uses `CGWindowListCreateImage`. It works on macOS 27 but is deprecated by Apple; moving to ScreenCaptureKit would be the next step and only affects `capture.rs`.
+- **Colour profile.** Pixels are taken as they are and no ICC profile is embedded. On wide-gamut displays colours may look slightly different in other programs. Not investigated.
+- **Locked or sleeping screen.** The app reports “no display found”.
+- **Wayland.** Selection and capture are done by the desktop's portal, so look and handling of that step are up to GNOME/KDE. The portal capture carries no scale factor; the editor uses the one of its own window. Whether the clipboard works without XWayland depends on the compositor offering the data-control protocol.
+- **Linux tray.** The tray icon needs AppIndicator support (an extension under GNOME). Without an icon, starting the app again brings the window back.
+- **Text.** No automatic line wrapping; “resizing the text box” changes the font size.
+- **Freehand lines** can be moved, recoloured and made thicker or thinner, but not reshaped.
+- **Overlay above full-screen apps and on other Spaces (macOS)** is intended but untested.
 
-Linux zusätzlich (Debian/Ubuntu):
+## Development
+
+Requirements: Node.js 22 or newer, Rust 1.92 or newer, plus the [Tauri prerequisites](https://tauri.app/start/prerequisites/) of your platform.
+
+On Linux additionally (Debian/Ubuntu):
 
 ```bash
 sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libpipewire-0.3-dev libclang-dev clang pkg-config libxcb1-dev libxcb-randr0-dev libxcb-shm0-dev libwayland-dev libdbus-1-dev libgbm-dev libegl-dev
@@ -89,59 +102,67 @@ npm install
 npm run dev
 ```
 
-`npm run dev` startet die App mit Hot Reload. Weitere Befehle:
+`npm run dev` starts the app with hot reload. More commands:
 
-| Befehl              | Zweck                                                                          |
-| ------------------- | ------------------------------------------------------------------------------ |
-| `npm start`         | Nur das Frontend im Browser (`http://localhost:4200`) mit einem Demo-Backend   |
-| `npm test`          | Frontend-Tests (Vitest über `ng test`)                                         |
-| `npm run test:rust` | Rust-Tests                                                                     |
-| `npm run app:build` | Release-Build mit Installern für die aktuelle Plattform                        |
+| Command              | Purpose                                                                     |
+| -------------------- | --------------------------------------------------------------------------- |
+| `npm start`          | Only the frontend in the browser (`http://localhost:4200`), demo backend    |
+| `npm test`           | Frontend tests (Vitest via `ng test`)                                       |
+| `npm run test:rust`  | Rust tests                                                                  |
+| `npm run site:test`  | Checks the promo page in `site/`                                            |
+| `npm run site:shots` | Re-creates the pictures of the promo page (needs `npm start` and Chrome)    |
+| `npm run app:build`  | Release build with installers for the current platform                      |
 
-Im Browser liefert ein Demo-Backend einen gezeichneten „Screenshot“. `?overlay` zeigt das Auswahl-Overlay, `?empty` den Leerzustand, `?scale=1` simuliert ein 1x-Display.
+In the browser a demo backend supplies a drawn “screenshot”. `?overlay` shows the selection overlay, `?empty` the empty state, `?scale=1` simulates a 1x display, `?lang=fr` forces a language.
 
-`npm run app:build` erzeugt unter `src-tauri/target/release/bundle/` je nach System `.app`/`.dmg`, `.msi`/NSIS-Installer oder `.deb`/`.rpm`/AppImage. `.github/workflows/build.yml` baut und testet auf allen drei Systemen; dieser Workflow ist vorbereitet, aber noch nie gelaufen.
+`npm run app:build` creates `.app`/`.dmg`, `.msi`/NSIS installer or `.deb`/`.rpm`/AppImage under `src-tauri/target/release/bundle/`, depending on the system. `.github/workflows/build.yml` builds and tests on all three systems.
 
-## Architektur
+## Architecture
 
-Angular ist für Oberfläche, Werkzeuge und Annotationen zuständig. Rust übernimmt alles, was das Betriebssystem berührt. Die Webviews haben keinen Zugriff auf Dateisystem, Shell oder Plugins, nur auf die unten genannten Commands.
+Angular is responsible for the interface, the tools and the annotations. Rust does everything that touches the operating system. The webviews have no access to the file system, a shell or plugins, only to the commands named below.
 
 ```text
 src/app/
-  core/backend/      Backend (abstrakte Grenze zur nativen Seite), Tauri- und Demo-Implementierung
-  core/i18n/         alle Texte, Deutsch und Englisch (nach Systemsprache)
-  core/shortcut/     Kürzel aufzeichnen und darstellen
-  capture/           Auswahl-Overlay und seine Koordinatenmathematik
+  core/backend/      Backend (abstract boundary to the native side), Tauri and demo implementation
+  core/i18n/         all texts, one file per language
+  core/shortcut/     recording and displaying shortcuts
+  capture/           selection overlay and its coordinate maths
   editor/
-    models/          Annotationstypen, Geometrie, Textlayout, Palette (reine Funktionen)
-    services/        Dokument + Undo/Redo, UI-Zustand, Export-Renderer, Textmessung
-    stage/           Arbeitsfläche: Screenshot + SVG-Ebene + Zeigerlogik
-    toolbar/         Werkzeugleiste
-  settings/          Einstellungs-Popover
+    models/          annotation types, geometry, text layout, palette (pure functions)
+    services/        document + undo/redo, UI state, export renderer, text measuring
+    stage/           working area: screenshot + SVG layer + pointer logic
+    toolbar/         toolbar
+  settings/          settings popover
 src-tauri/src/
-  capture.rs         Ablauf: einfrieren → Overlay → zuschneiden → Editor
-  shell.rs           Editorfenster anzeigen, verstecken, an den Screenshot anpassen
-  shortcut.rs        globales Kürzel (offizielles Plugin), Esc während der Auswahl
-  clipboard.rs       Bilddaten in die Zwischenablage
-  imaging.rs         Zuschnitt, Komposition, PNG (rein, getestet)
-  geometry.rs        Koordinaten, Fenstergröße, Monitorzuordnung (rein, getestet)
-  settings.rs        Einstellungen laden, prüfen, speichern
-  platform/          alles Betriebssystemspezifische hinter einer Schnittstelle
-  commands.rs        die Commands für das Frontend
+  capture.rs         flow: freeze → overlay → crop → editor
+  shell.rs           show, hide and fit the editor window
+  shortcut.rs        global shortcut (official plugin), Esc during selection
+  clipboard.rs       image data to the clipboard
+  imaging.rs         crop, composite, PNG (pure, tested)
+  geometry.rs        coordinates, window size, monitor matching (pure, tested)
+  settings.rs        load, check and store settings
+  i18n.rs            the few native texts (tray menu, dialogs)
+  platform/          everything OS specific behind one interface
+  commands.rs        the commands for the frontend
+site/                the static promo page (six languages)
 ```
 
-**Aufnahme.** Auf das Kürzel hin wird das Editorfenster versteckt, dann jedes Display aufgenommen, und erst danach erscheinen die Overlay-Fenster mit dem eingefrorenen Bild. Overlay und App können deshalb nie im Screenshot landen. Die Overlay-Fenster werden beim Start vorbereitet und zeigen sich erst, wenn ihr Bild dekodiert ist. Die Auswahl wird aus den realen Größen von Fenster und Bild in Bildpixel umgerechnet, nicht über `devicePixelRatio`.
+**Capture.** On the shortcut the editor window is hidden, then every display is captured, and only then do the overlay windows appear with the frozen picture. Overlay and app can therefore never end up in the screenshot. The overlay windows are prepared at startup and show themselves only once their picture is decoded. The selection is converted to image pixels from the real sizes of window and picture, not via `devicePixelRatio`.
 
-**Dokument.** Annotationen sind unveränderliche Objekte mit stabiler ID in **Bildpixel-Koordinaten**. Undo/Redo speichert benannte Schritte (`add-arrow`, `move`, `recolor` …) als Referenzen auf diese Objekte, nie den Screenshot. Ziehen und Tippen laufen als „Geste“: Vorschau ohne Verlauf, am Ende ein einziger Schritt.
+**Document.** Annotations are immutable objects with a stable id in **image-pixel coordinates**. Undo/redo stores named steps (`add-arrow`, `move`, `recolor` …) as references to these objects, never the screenshot. Dragging and typing run as a “gesture”: preview without history, one single step at the end.
 
-**Export.** Der Screenshot bleibt eine unveränderte Rasterebene im Rust-Prozess. Zum Kopieren oder Speichern zeichnet das Frontend nur die Annotationen auf ein transparentes Canvas in exakter Screenshot-Größe und schickt es als PNG an Rust. Dort wird es über das Original geblendet, als PNG kodiert und in die Zwischenablage oder Datei geschrieben. Bereiche ohne Annotation bleiben dadurch bitgenau, und Rust lehnt eine Ebene mit abweichender Größe ab. SVG-Ebene und Export zeichnen aus denselben Geometrie- und Layoutfunktionen; der Export-Renderer bekommt nur das Dokument, Auswahlgriffe kann er gar nicht zeichnen.
+**Export.** The screenshot stays an untouched raster layer in the Rust process. To copy or save, the frontend draws only the annotations onto a transparent canvas of exactly the screenshot's size and sends it to Rust as PNG. There it is blended over the original, encoded as PNG and written to the clipboard or a file. Areas without annotations stay bit-identical, and Rust rejects a layer of a different size. The SVG layer and the export draw from the same geometry and layout functions; the export renderer only gets the document, so it cannot draw selection handles at all.
 
-**Berechtigungen.** `build.rs` deklariert die Commands der App, `capabilities/main.json` und `capabilities/overlay.json` geben jedem Fenstertyp nur seine eigenen frei. Die einzigen externen Prozesse sind `open` (macOS-Systemeinstellungen) mit festen Argumenten.
+**Permissions.** `build.rs` declares the app's commands, `capabilities/main.json` and `capabilities/overlay.json` allow each kind of window only its own. The only external process is `open` (macOS System Settings) with fixed arguments.
 
 ## Tests
 
-- **Frontend (147 Tests):** Datenmodell, Ebenenreihenfolge, Geometrie (Pfeil, Griffe), Textlayout, Farben und Deckkraft, Undo/Redo, Koordinatenumrechnung inklusive Retina und 150 %-Skalierung, Kürzel-Aufzeichnung, Export-Renderer, dazu Integrationstests für Arbeitsfläche, Editor und Overlay (Werkzeug wechseln, Text anlegen/bearbeiten/verschieben, Marker und Pfeile zeichnen und ändern, Löschen, Undo/Redo, Export ohne Editor-UI, Fehlermeldungen).
-- **Rust (41 Tests auf macOS, 36 davon plattformunabhängig):** Auswahl prüfen und klemmen, Zuschnitt, Alpha-Komposition, PNG-Roundtrip und Bildmaße, Export mit und ohne Annotationsebene, Einstellungen, Kürzel-Validierung, Konflikterkennung mit den macOS-Systemkürzeln, PNG auf ein (privates) Pasteboard schreiben.
-- **Am laufenden Programm auf macOS geprüft:** Start, Aufnahme, Platzierung des Overlays über dem ganzen Display, Auswahl, Editor mit korrektem Ausschnitt, Marker und Pfeil zeichnen, Abbrechen mit `Esc`, Fenster schließen (läuft im Tray weiter), Verhalten ohne Berechtigung und bei gesperrtem Bildschirm, Entwicklungsmodus (`npm run dev`).
-- **Am laufenden Programm noch nicht geprüft:** der Klick auf „Kopieren“ mit anschließendem Einfügen in eine andere Anwendung, „Speichern“ über den nativen Dialog, die Tastenkürzel des Editors in der nativen Hülle, das Tray-Menü und das Aufzeichnen eines neuen globalen Kürzels. Diese Wege sind durch die automatischen Tests oben abgedeckt, aber nicht von Hand bestätigt.
-- **Gleichheit Editor/Export:** In Chromium wurde die SVG-Ebene in Bildauflösung gerastert und mit dem Export verglichen: 14 von 972 800 Pixeln weichen um mehr als 8/255 ab (Kantenglättung).
+- **Frontend (169 tests):** data model, layer order, geometry (arrow, handles, freehand path), text layout, colours and opacity, undo/redo, coordinate conversion including Retina and 150 % scaling, shortcut recording, languages, export renderer, plus integration tests for the working area, editor and overlay (switching tools, creating/editing/moving text, drawing and changing highlights, arrows and freehand lines, deleting, undo/redo, export without editor UI, error messages).
+- **Rust (46 tests on macOS, 41 of them platform independent):** checking and clamping a selection, cropping, alpha compositing, PNG round trip and image size, export with and without an annotation layer, settings, languages, shortcut validation, conflict detection with the macOS system shortcuts, writing PNG to a (private) pasteboard.
+- **Checked in the running app on macOS:** start, capture, overlay covering the whole display, selection, editor with the right area, drawing highlights and arrows, cancelling with `Esc`, closing the window (keeps running in the tray), behaviour without permission and with a locked screen, development mode (`npm run dev`).
+- **Not yet checked in the running app:** clicking “Copy” and pasting into another application, “Save” through the native dialog, the editor's keyboard shortcuts in the native shell, the tray menu, recording a new global shortcut, and the freehand tool and language switch added last. These paths are covered by the automatic tests above, but not confirmed by hand.
+- **Editor equals export:** in Chromium the SVG layer was rasterised at image resolution and compared with the export: 14 of 972,800 pixels differ by more than 8/255 (anti-aliasing).
+
+## Promo page
+
+`site/` contains the static page for `https://krocon.de/products/screenshotcommander/` in six languages. It has no build step; see [site/README.md](site/README.md).
