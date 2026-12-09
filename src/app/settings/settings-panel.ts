@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 
 import { Backend, Capabilities, Settings, ShortcutStatus } from '../core/backend/backend';
-import { I18n, Messages } from '../core/i18n/messages';
+import { I18n, LANGUAGES, Messages } from '../core/i18n/messages';
 import { acceleratorKeys, recordShortcut } from '../core/shortcut/accelerator';
 import {
   MAX_HIGHLIGHT_OPACITY,
@@ -18,14 +18,16 @@ import {
   PALETTE,
   haloColor,
 } from '../editor/models/palette';
+import { MAX_PEN_WIDTH, MIN_PEN_WIDTH } from '../editor/services/editor-ui';
 import { Icon } from '../shared/icon';
 
-type ColorSetting = 'arrowColor' | 'textColor' | 'highlightColor';
+type ColorSetting = 'arrowColor' | 'textColor' | 'highlightColor' | 'penColor';
 
 const COLOR_ROWS: readonly { key: ColorSetting; label: keyof Messages & `tool${string}` }[] = [
   { key: 'arrowColor', label: 'toolArrow' },
   { key: 'textColor', label: 'toolText' },
   { key: 'highlightColor', label: 'toolHighlight' },
+  { key: 'penColor', label: 'toolPen' },
 ];
 
 /**
@@ -135,6 +137,48 @@ const COLOR_ROWS: readonly { key: ColorSetting; label: keyof Messages & `tool${s
           (change)="onOpacityChange($event)"
         />
         <span class="value">{{ opacityPercent() }} %</span>
+      </div>
+    </section>
+
+    <section>
+      <h3>{{ t().settingsPenWidth }}</h3>
+      <div class="row">
+        <input
+          type="range"
+          class="pen-width"
+          [min]="minPenWidth"
+          [max]="maxPenWidth"
+          step="1"
+          [value]="settings().penWidth"
+          [attr.aria-label]="t().settingsPenWidth"
+          (change)="onPenWidthChange($event)"
+        />
+        <span class="value">{{ settings().penWidth }} px</span>
+      </div>
+    </section>
+
+    <section>
+      <h3 id="settings-language">{{ t().settingsLanguage }}</h3>
+      <div class="row">
+        <select
+          class="language"
+          aria-labelledby="settings-language"
+          [value]="settings().language"
+          (change)="onLanguageChange($event)"
+        >
+          <option value="auto" [selected]="settings().language === 'auto'">
+            {{ t().settingsLanguageAuto }}
+          </option>
+          @for (language of languages; track language.code) {
+            <option
+              [value]="language.code"
+              [attr.lang]="language.code"
+              [selected]="settings().language === language.code"
+            >
+              {{ language.name }}
+            </option>
+          }
+        </select>
       </div>
     </section>
 
@@ -254,6 +298,16 @@ const COLOR_ROWS: readonly { key: ColorSetting; label: keyof Messages & `tool${s
       flex: 1;
       accent-color: var(--accent);
     }
+    select {
+      flex: 1;
+      height: 28px;
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--chrome);
+      color: var(--ink);
+      font: inherit;
+    }
     .check input {
       width: 15px;
       height: 15px;
@@ -328,6 +382,9 @@ export class SettingsPanel {
   protected readonly colorRows = COLOR_ROWS;
   protected readonly minOpacity = MIN_HIGHLIGHT_OPACITY * 100;
   protected readonly maxOpacity = MAX_HIGHLIGHT_OPACITY * 100;
+  protected readonly minPenWidth = MIN_PEN_WIDTH;
+  protected readonly maxPenWidth = MAX_PEN_WIDTH;
+  protected readonly languages = LANGUAGES;
 
   protected readonly recording = signal(false);
 
@@ -376,6 +433,20 @@ export class SettingsPanel {
     const highlightOpacity = Number(input.value) / 100;
     input.value = String(this.opacityPercent());
     this.change({ highlightOpacity });
+  }
+
+  protected onPenWidthChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const penWidth = Number(input.value);
+    input.value = String(this.settings().penWidth);
+    this.change({ penWidth });
+  }
+
+  protected onLanguageChange(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const language = select.value;
+    select.value = this.settings().language;
+    this.change({ language });
   }
 
   protected onCloseAfterCopyChange(event: Event): void {

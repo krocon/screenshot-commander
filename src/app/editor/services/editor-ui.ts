@@ -25,6 +25,18 @@ export interface TextEditing {
 /** Arrow line width on screen at 100 % zoom, in CSS pixels. */
 export const ARROW_WIDTH = 5;
 
+/** Freehand line width on screen at 100 % zoom, in CSS pixels. */
+export const DEFAULT_PEN_WIDTH = 6;
+export const MIN_PEN_WIDTH = 2;
+export const MAX_PEN_WIDTH = 24;
+
+export function clampPenWidth(width: number): number {
+  if (!Number.isFinite(width)) {
+    return DEFAULT_PEN_WIDTH;
+  }
+  return Math.round(Math.min(Math.max(width, MIN_PEN_WIDTH), MAX_PEN_WIDTH));
+}
+
 /**
  * Transient editor state that is not part of the document: the active tool,
  * what is selected, and the style new objects get.
@@ -39,10 +51,13 @@ export class EditorUi {
   /** Colour of new objects, remembered per tool. */
   readonly colors = signal<Readonly<Record<AnnotationType, string>>>({
     arrow: DEFAULT_COLOR,
+    pen: DEFAULT_COLOR,
     text: DEFAULT_COLOR,
     highlight: DEFAULT_HIGHLIGHT_COLOR,
   });
   readonly highlightOpacity = signal(DEFAULT_HIGHLIGHT_OPACITY);
+  /** Width of new freehand lines, in CSS pixels at 100 % zoom. */
+  readonly penWidth = signal(DEFAULT_PEN_WIDTH);
   /** Text size of new texts, in CSS pixels at 100 % zoom. */
   readonly fontSize = signal(DEFAULT_FONT_SIZE);
 
@@ -50,10 +65,12 @@ export class EditorUi {
   applySettings(settings: Settings): void {
     this.colors.set({
       arrow: normalizeColor(settings.arrowColor),
+      pen: normalizeColor(settings.penColor),
       text: normalizeColor(settings.textColor),
       highlight: normalizeColor(settings.highlightColor, DEFAULT_HIGHLIGHT_COLOR),
     });
     this.highlightOpacity.set(clampOpacity(settings.highlightOpacity));
+    this.penWidth.set(clampPenWidth(settings.penWidth));
   }
 
   setColor(type: AnnotationType, color: string): void {

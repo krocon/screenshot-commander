@@ -1,11 +1,14 @@
 import {
   arrowPath,
+  boundsOfPoints,
   clampPoint,
   distance,
   expandRect,
   handlePoint,
   highlightRadius,
   oppositeHandle,
+  penPath,
+  polylineLength,
   rectFromPoints,
   resizeRect,
   snapToAngle,
@@ -167,6 +170,36 @@ describe('geometry', () => {
       // Pointing up: the shaft is 4 wide around x = 100.
       expect(outline).toContainEqual([98, 100]);
       expect(outline).toContainEqual([102, 100]);
+    });
+  });
+
+  describe('freehand lines', () => {
+    const trail = [
+      { x: 10, y: 10 },
+      { x: 30, y: 10 },
+      { x: 30, y: 40 },
+      { x: 60, y: 40 },
+    ];
+
+    it('need at least two points', () => {
+      expect(penPath([])).toBe('');
+      expect(penPath([{ x: 1, y: 2 }])).toBe('');
+      expect(penPath([trail[0], trail[1]])).toBe('M10 10L30 10');
+    });
+
+    it('start and end exactly where the pointer did and round the corners in between', () => {
+      const path = penPath(trail);
+      expect(path.startsWith('M10 10')).toBe(true);
+      expect(path.endsWith('L60 40')).toBe(true);
+      // Each inner point is the control point of a curve to the next midpoint.
+      expect(path).toBe('M10 10Q30 10 30 25Q30 40 45 40L60 40');
+    });
+
+    it('have bounds and a length', () => {
+      expect(boundsOfPoints(trail)).toEqual({ x: 10, y: 10, width: 50, height: 30 });
+      expect(boundsOfPoints([])).toEqual({ x: 0, y: 0, width: 0, height: 0 });
+      expect(polylineLength(trail)).toBe(80);
+      expect(polylineLength([trail[0]])).toBe(0);
     });
   });
 

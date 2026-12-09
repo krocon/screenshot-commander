@@ -44,6 +44,11 @@ export interface Settings {
   readonly textColor: string;
   readonly highlightColor: string;
   readonly highlightOpacity: number;
+  readonly penColor: string;
+  /** Width of freehand lines in CSS pixels at 100 % zoom. */
+  readonly penWidth: number;
+  /** `auto` (follow the system) or one of the supported language codes. */
+  readonly language: string;
   readonly closeAfterCopy: boolean;
 }
 
@@ -82,6 +87,8 @@ export interface SaveOutcome {
 export interface SettingsOutcome {
   readonly settings: Settings;
   readonly shortcut: ShortcutStatus;
+  /** The language the app uses now (the setting, or the system's). */
+  readonly language: string;
 }
 
 /** A rectangle in image pixels. */

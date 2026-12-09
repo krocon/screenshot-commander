@@ -11,7 +11,7 @@ import {
   haloColor,
 } from '../models/palette';
 import { EditorDocument } from '../services/editor-document';
-import { EditorUi, Tool } from '../services/editor-ui';
+import { EditorUi, MAX_PEN_WIDTH, MIN_PEN_WIDTH, Tool } from '../services/editor-ui';
 
 interface ToolButton {
   readonly tool: Tool;
@@ -25,6 +25,7 @@ const TOOLS: readonly ToolButton[] = [
   { tool: 'text', icon: 'text', label: 'toolText', key: 'T' },
   { tool: 'highlight', icon: 'highlight', label: 'toolHighlight', key: 'H' },
   { tool: 'arrow', icon: 'arrow', label: 'toolArrow', key: 'A' },
+  { tool: 'pen', icon: 'pen', label: 'toolPen', key: 'P' },
 ];
 
 const COLOR_LABELS: Readonly<Record<PaletteId, keyof Messages & `color${string}`>> = {
@@ -45,7 +46,7 @@ const COLOR_LABELS: Readonly<Record<PaletteId, keyof Messages & `color${string}`
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="group tools" role="radiogroup" [attr.aria-label]="t().toolSelect">
-      @for (button of tools; track button.tool) {
+      @for (button of tools; track button.tool; let first = $first) {
         <button
           type="button"
           class="tool"
@@ -59,6 +60,10 @@ const COLOR_LABELS: Readonly<Record<PaletteId, keyof Messages & `color${string}`
         >
           <app-icon [name]="button.icon" />
         </button>
+        @if (first) {
+          <!-- Selecting is a different kind of thing than the drawing tools. -->
+          <span class="separator" aria-hidden="true"></span>
+        }
       }
     </div>
 
@@ -122,6 +127,22 @@ const COLOR_LABELS: Readonly<Record<PaletteId, keyof Messages & `color${string}`
             (change)="opacityCommitted.emit()"
           />
           <span class="value">{{ opacityPercent() }} %</span>
+        }
+        @case ('pen') {
+          <input
+            type="range"
+            class="opacity"
+            [min]="minPenWidth"
+            [max]="maxPenWidth"
+            step="1"
+            [value]="penWidth()"
+            [attr.aria-label]="t().lineWidth"
+            [title]="t().lineWidth"
+            [disabled]="!enabled()"
+            (input)="onPenWidthInput($event)"
+            (change)="penWidthCommitted.emit()"
+          />
+          <span class="value">{{ penWidth() }} px</span>
         }
       }
     </div>
@@ -222,6 +243,13 @@ const COLOR_LABELS: Readonly<Record<PaletteId, keyof Messages & `color${string}`
     }
     .spacer {
       flex: 1;
+      min-width: 0;
+    }
+    .separator {
+      width: 1px;
+      height: 20px;
+      margin: 0 5px;
+      background: var(--line);
     }
 
     button {
@@ -351,6 +379,8 @@ export class EditorToolbar {
   /** Text size in CSS pixels at 100 % zoom. */
   readonly fontSize = input(24);
   readonly opacity = input(0.4);
+  /** Freehand line width in CSS pixels at 100 % zoom. */
+  readonly penWidth = input(6);
   /** `⌘` or `Ctrl+`. */
   readonly modifier = input('Ctrl+');
   /** The global capture shortcut, already formatted, or `null`. */
@@ -361,6 +391,8 @@ export class EditorToolbar {
   readonly fontStepped = output<1 | -1>();
   readonly opacityPicked = output<number>();
   readonly opacityCommitted = output<void>();
+  readonly penWidthPicked = output<number>();
+  readonly penWidthCommitted = output<void>();
   readonly undo = output<void>();
   readonly redo = output<void>();
   readonly clear = output<void>();
@@ -379,6 +411,8 @@ export class EditorToolbar {
   protected readonly colorLabels = COLOR_LABELS;
   protected readonly minOpacity = MIN_HIGHLIGHT_OPACITY * 100;
   protected readonly maxOpacity = MAX_HIGHLIGHT_OPACITY * 100;
+  protected readonly minPenWidth = MIN_PEN_WIDTH;
+  protected readonly maxPenWidth = MAX_PEN_WIDTH;
 
   protected readonly opacityPercent = computed(() => Math.round(this.opacity() * 100));
   protected readonly redoKeys = computed(() =>
@@ -392,6 +426,10 @@ export class EditorToolbar {
   /** Colour of the check mark on an ink pot. */
   protected mark(color: string): string {
     return haloColor(color);
+  }
+
+  protected onPenWidthInput(event: Event): void {
+    this.penWidthPicked.emit(Number((event.target as HTMLInputElement).value));
   }
 
   protected onOpacityInput(event: Event): void {

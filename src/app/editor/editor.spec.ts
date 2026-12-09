@@ -181,6 +181,7 @@ describe('Editor', () => {
       for (const [label, tool] of [
         ['Text', 'text'],
         ['Textmarker', 'highlight'],
+        ['Freihandlinie', 'pen'],
         ['Auswählen', 'select'],
         ['Pfeil', 'arrow'],
       ] as const) {
@@ -191,6 +192,46 @@ describe('Editor', () => {
         expect(root().querySelectorAll('.tools .active')).toHaveLength(1);
         expect(layer().getAttribute('data-tool')).toBe(tool);
       }
+    });
+
+    it('sets the select tool apart from the drawing tools', () => {
+      const tools = root().querySelector('.tools')!;
+      const order = [...tools.children].map((child) =>
+        child.classList.contains('separator') ? '|' : child.getAttribute('aria-label'),
+      );
+      expect(order).toEqual(['Auswählen', '|', 'Text', 'Textmarker', 'Pfeil', 'Freihandlinie']);
+    });
+
+    it('draws freehand lines whose width follows the slider', async () => {
+      await key('p');
+      expect(ui.tool()).toBe('pen');
+      const slider = () => root().querySelector<HTMLInputElement>('input.opacity')!;
+      expect(slider().value).toBe('6');
+
+      slider().value = '10';
+      slider().dispatchEvent(new Event('input', { bubbles: true }));
+      slider().dispatchEvent(new Event('change', { bubbles: true }));
+      await settle();
+      expect(ui.penWidth()).toBe(10);
+
+      drag(layer(), layer(), [100, 100], [200, 150]);
+      await settle();
+      const line = doc.annotations().at(-1)!;
+      expect(line).toMatchObject({ type: 'pen', strokeWidth: 20 });
+
+      // Selecting the line lets the same slider change it, as one undo step.
+      ui.tool.set('select');
+      ui.selectedId.set(line.id);
+      await settle();
+      for (const value of ['14', '16']) {
+        slider().value = value;
+        slider().dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      slider().dispatchEvent(new Event('change', { bubbles: true }));
+      await settle();
+      expect(doc.get(line.id)).toMatchObject({ strokeWidth: 32 });
+      await key('z', { metaKey: true });
+      expect(doc.get(line.id)).toMatchObject({ strokeWidth: 20 });
     });
 
     it('switches tools and colours from the keyboard', async () => {
@@ -504,6 +545,37 @@ describe('Editor', () => {
         expect(panel().querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(
           false,
         );
+      });
+
+      it('switches the language of the whole app at once', async () => {
+        const select = panel().querySelector<HTMLSelectElement>('select.language')!;
+        expect([...select.options].map((option) => option.value)).toEqual([
+          'auto',
+          'de',
+          'en',
+          'es',
+          'fr',
+          'pl',
+          'ru',
+        ]);
+
+        select.value = 'fr';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        await settle();
+
+        expect(backend.callsTo('updateSettings')).toEqual([[{ ...TEST_SETTINGS, language: 'fr' }]]);
+        expect(copyButton().textContent).toContain('Copier');
+        expect(button('Surligneur')).not.toBeNull();
+        expect(document.documentElement.lang).toBe('fr');
+      });
+
+      it('stores a new default line width', async () => {
+        const slider = panel().querySelector<HTMLInputElement>('input.pen-width')!;
+        slider.value = '12';
+        slider.dispatchEvent(new Event('change', { bubbles: true }));
+        await settle();
+        expect(backend.callsTo('updateSettings')).toEqual([[{ ...TEST_SETTINGS, penWidth: 12 }]]);
+        expect(ui.penWidth()).toBe(12);
       });
 
       it('closes with Escape', async () => {

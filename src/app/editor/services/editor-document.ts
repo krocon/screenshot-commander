@@ -8,6 +8,7 @@ export type EditAction =
   | 'add-text'
   | 'add-highlight'
   | 'add-arrow'
+  | 'add-pen'
   | 'move'
   | 'resize'
   | 'reshape'

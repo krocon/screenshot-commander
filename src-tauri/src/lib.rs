@@ -134,6 +134,7 @@ fn setup(app: &AppHandle, start_hidden: bool, capture_on_start: bool) {
     let state = app.state::<AppState>();
 
     let settings = settings::load(app, &shortcut::default_accelerator(app));
+    let language = i18n::resolve(&settings.language);
     let status = shortcut::activate(app, &settings.shortcut);
     if let Some(error) = status.error {
         log::warn!(
@@ -148,7 +149,7 @@ fn setup(app: &AppHandle, start_hidden: bool, capture_on_start: bool) {
         inner.start_hidden = start_hidden;
     }
 
-    if let Err(error) = tray::create(app) {
+    if let Err(error) = tray::create(app, language) {
         log::warn!("no tray icon: {error}");
     }
 

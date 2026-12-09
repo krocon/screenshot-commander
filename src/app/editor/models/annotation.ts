@@ -6,7 +6,7 @@
  * and is independent of how large the editor happens to show the picture.
  */
 
-export type AnnotationType = 'text' | 'highlight' | 'arrow';
+export type AnnotationType = 'text' | 'highlight' | 'arrow' | 'pen';
 
 interface AnnotationBase {
   readonly id: string;
@@ -47,14 +47,32 @@ export interface ArrowAnnotation extends AnnotationBase {
   readonly strokeWidth: number;
 }
 
-export type Annotation = TextAnnotation | HighlightAnnotation | ArrowAnnotation;
+/** A freehand line. */
+export interface PenAnnotation extends AnnotationBase {
+  readonly type: 'pen';
+  /** The points the pointer went through, at least two. */
+  readonly points: readonly PenPoint[];
+  readonly strokeWidth: number;
+}
+
+export interface PenPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+export type Annotation = TextAnnotation | HighlightAnnotation | ArrowAnnotation | PenAnnotation;
 
 /**
  * Stacking order. Highlights lie at the bottom like real marker ink, arrows
- * point over them and text always stays readable on top. Within a layer the
- * newer object is in front.
+ * and freehand lines go over them and text always stays readable on top.
+ * Within a layer the newer object is in front.
  */
-const LAYER: Readonly<Record<AnnotationType, number>> = { highlight: 0, arrow: 1, text: 2 };
+const LAYER: Readonly<Record<AnnotationType, number>> = {
+  highlight: 0,
+  arrow: 1,
+  pen: 1,
+  text: 2,
+};
 
 /** The annotations back to front, as they are painted. */
 export function inPaintOrder(annotations: readonly Annotation[]): Annotation[] {
@@ -65,16 +83,23 @@ export function inPaintOrder(annotations: readonly Annotation[]): Annotation[] {
 }
 
 export function translate<T extends Annotation>(annotation: T, dx: number, dy: number): T {
-  if (annotation.type === 'arrow') {
-    return {
-      ...annotation,
-      x1: annotation.x1 + dx,
-      y1: annotation.y1 + dy,
-      x2: annotation.x2 + dx,
-      y2: annotation.y2 + dy,
-    };
+  switch (annotation.type) {
+    case 'arrow':
+      return {
+        ...annotation,
+        x1: annotation.x1 + dx,
+        y1: annotation.y1 + dy,
+        x2: annotation.x2 + dx,
+        y2: annotation.y2 + dy,
+      };
+    case 'pen':
+      return {
+        ...annotation,
+        points: annotation.points.map((point) => ({ x: point.x + dx, y: point.y + dy })),
+      };
+    default:
+      return { ...annotation, x: annotation.x + dx, y: annotation.y + dy };
   }
-  return { ...annotation, x: annotation.x + dx, y: annotation.y + dy };
 }
 
 let fallbackCounter = 0;

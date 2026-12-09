@@ -77,7 +77,7 @@ pub fn resolve_selection(
 /// Space the editor needs around the screenshot, in logical units.
 pub const EDITOR_TOOLBAR_HEIGHT: f64 = 52.0;
 pub const EDITOR_PADDING: f64 = 24.0;
-pub const EDITOR_MIN_WIDTH: f64 = 780.0;
+pub const EDITOR_MIN_WIDTH: f64 = 900.0;
 pub const EDITOR_MIN_HEIGHT: f64 = 440.0;
 
 /// Logical inner size of the editor window so that the screenshot is shown at
@@ -228,10 +228,10 @@ mod tests {
 
     #[test]
     fn retina_screenshot_is_shown_at_logical_size() {
-        // 1600x1000 physical pixels at 2x are 800x500 logical units.
-        let (width, height) = editor_window_size(1600, 1000, 2.0, 1600.0, 1000.0);
-        assert_eq!(width, 800.0 + 2.0 * EDITOR_PADDING);
-        assert_eq!(height, 500.0 + EDITOR_TOOLBAR_HEIGHT + 2.0 * EDITOR_PADDING);
+        // 2000x1200 physical pixels at 2x are 1000x600 logical units.
+        let (width, height) = editor_window_size(2000, 1200, 2.0, 1600.0, 1000.0);
+        assert_eq!(width, 1000.0 + 2.0 * EDITOR_PADDING);
+        assert_eq!(height, 600.0 + EDITOR_TOOLBAR_HEIGHT + 2.0 * EDITOR_PADDING);
     }
 
     #[test]

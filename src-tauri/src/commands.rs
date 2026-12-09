@@ -43,7 +43,7 @@ pub fn get_bootstrap(state: State<'_, AppState>) -> Bootstrap {
         capabilities: platform::capabilities(),
         shot: inner.shot.as_ref().map(|shot| shot.info()),
         pending_error: inner.pending_error.take(),
-        language: i18n::language(),
+        language: i18n::resolve(&inner.settings.language),
     }
 }
 
@@ -206,8 +206,8 @@ pub async fn save_png(
     );
     let (_, png) = render_export(&shot, &overlay)?;
 
-    let strings = i18n::strings();
     let settings = state.lock().settings.clone();
+    let strings = i18n::strings(i18n::resolve(&settings.language));
     let mut dialog = app
         .dialog()
         .file()
@@ -251,6 +251,8 @@ pub async fn save_png(
 pub struct SettingsOutcome {
     settings: Settings,
     shortcut: ShortcutStatus,
+    /// The language in use now (the setting, or the system's for `auto`).
+    language: &'static str,
 }
 
 /// Applies and stores new settings. A shortcut that cannot be registered is
@@ -262,9 +264,13 @@ pub fn update_settings(
     settings: Settings,
 ) -> AppResult<SettingsOutcome> {
     let settings = settings.sanitized(&shortcut::default_accelerator(&app));
-    let (previous, paused) = {
+    let (previous, paused, previous_language) = {
         let inner = state.lock();
-        (inner.shortcut.clone(), inner.shortcut_paused)
+        (
+            inner.shortcut.clone(),
+            inner.shortcut_paused,
+            i18n::resolve(&inner.settings.language),
+        )
     };
 
     let status = if settings.shortcut == previous.accelerator {
@@ -283,12 +289,19 @@ pub fn update_settings(
     };
 
     settings::save(&app, &settings)?;
-    let mut inner = state.lock();
-    inner.settings = settings.clone();
-    inner.shortcut = status.clone();
+    let language = i18n::resolve(&settings.language);
+    {
+        let mut inner = state.lock();
+        inner.settings = settings.clone();
+        inner.shortcut = status.clone();
+    }
+    if language != previous_language {
+        crate::tray::set_language(&app, language);
+    }
     Ok(SettingsOutcome {
         settings,
         shortcut: status,
+        language,
     })
 }
 
@@ -320,19 +333,23 @@ pub fn set_shortcut_paused(
 
 /// Lets the user pick the default folder for saved screenshots.
 #[tauri::command]
-pub async fn pick_save_directory(app: AppHandle) -> Option<String> {
+pub async fn pick_save_directory(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<String>, AppError> {
+    let language = i18n::resolve(&state.lock().settings.language);
     let mut dialog = app
         .dialog()
         .file()
-        .set_title(i18n::strings().folder_title)
+        .set_title(i18n::strings(language).folder_title)
         .set_can_create_directories(true);
     if let Some(window) = shell::main_window(&app) {
         dialog = dialog.set_parent(&window);
     }
-    dialog
+    Ok(dialog
         .blocking_pick_folder()
         .and_then(|folder| folder.into_path().ok())
-        .map(|path| path.display().to_string())
+        .map(|path| path.display().to_string()))
 }
 
 #[tauri::command]
