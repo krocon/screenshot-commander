@@ -74,7 +74,7 @@ W szczególności nie przetestowano: pracy z kilkoma monitorami, mieszanych wsp�
 ### Znane ograniczenia
 
 - **Zaznaczenie w obrębie jednego monitora.** Każdy ekran dostaje własną nakładkę; zaznaczenie nie może przekroczyć granicy monitora.
-- **Uprawnienie w macOS.** Przy pierwszym przechwytywaniu macOS prosi o zgodę na „Nagrywanie ekranu”. Po jej udzieleniu aplikację trzeba uruchomić ponownie. Bez tego uprawnienia aplikacja wyświetla wyjaśnienie z przyciskiem prowadzącym do Ustawień systemowych. Kompilacje deweloperskie są podpisywane tylko ad hoc: po każdej ponownej kompilacji uprawnienie przestaje obowiązywać (`tccutil reset ScreenCapture com.krocon.screenshot-commander`, a potem trzeba zezwolić ponownie).
+- **Uprawnienie w macOS.** Przy pierwszym przechwytywaniu macOS prosi o zgodę na „Nagrywanie ekranu”. Po jej udzieleniu aplikację trzeba uruchomić ponownie. Bez tego uprawnienia aplikacja wyświetla wyjaśnienie z przyciskiem prowadzącym do Ustawień systemowych. Kompilacje bez certyfikatu do podpisywania są podpisywane tylko ad hoc: po każdej ponownej kompilacji uprawnienie przestaje obowiązywać (`tccutil reset ScreenCapture com.krocon.screenshot-commander`, a potem trzeba zezwolić ponownie). Jeśli w pęku kluczy na Macu jest certyfikat do podpisywania, `npm run app:build` podpisuje nim aplikację i uprawnienie pozostaje po ponownej kompilacji.
 - **macOS, przestarzałe API przechwytywania.** `xcap` korzysta z `CGWindowListCreateImage`. Działa to w macOS 27, ale Apple oznaczył to API jako przestarzałe; następnym krokiem byłoby przejście na ScreenCaptureKit, które dotyczy tylko pliku `capture.rs`.
 - **Profil kolorów.** Piksele są pobierane bez zmian i nie jest osadzany żaden profil ICC. Na ekranach o szerokim gamucie kolory mogą w innych programach wyglądać nieco inaczej. Nie badano tego.
 - **Zablokowany lub uśpiony ekran.** Aplikacja zgłasza „Nie znaleziono żadnego ekranu”.
@@ -115,7 +115,7 @@ npm run dev
 
 W przeglądarce backend demonstracyjny dostarcza narysowany „zrzut ekranu”. `?overlay` pokazuje nakładkę zaznaczania, `?empty` – stan pusty, `?scale=1` symuluje ekran 1x, a `?lang=fr` wymusza język.
 
-`npm run app:build` tworzy, zależnie od systemu, `.app`/`.dmg`, `.msi`/instalator NSIS albo `.deb`/`.rpm`/AppImage w katalogu `src-tauri/target/release/bundle/`. `.github/workflows/build.yml` kompiluje i testuje na wszystkich trzech systemach.
+`npm run app:build` tworzy, zależnie od systemu, `.app`/`.dmg`, `.msi`/instalator NSIS albo `.deb`/`.rpm`/AppImage w katalogu `src-tauri/target/release/bundle/`. Na Macu polecenie podpisuje aplikację certyfikatem z pęku kluczy, jeśli taki jest („Developer ID Application”, a w razie jego braku „Apple Development”); `APPLE_SIGNING_IDENTITY=-` to wyłącza. Kompilacje z GitHuba nie są podpisane. `.github/workflows/build.yml` kompiluje i testuje na wszystkich trzech systemach.
 
 ## Architektura
 

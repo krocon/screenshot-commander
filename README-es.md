@@ -74,7 +74,7 @@ En particular, no se ha probado: varios monitores, factores de escala mixtos, Wi
 ### Limitaciones conocidas
 
 - **Selección por monitor.** Cada pantalla tiene su propia superposición; una selección no puede cruzar el borde entre monitores.
-- **Permiso de macOS.** En la primera captura, macOS pide el permiso de «Grabación de pantalla». Después de concederlo hay que reiniciar la app. Sin el permiso, la app muestra una explicación con un botón que lleva a Ajustes del Sistema. Las compilaciones de desarrollo solo llevan una firma ad hoc: tras cada recompilación el permiso deja de ser válido (`tccutil reset ScreenCapture com.krocon.screenshot-commander` y, después, volver a permitirlo).
+- **Permiso de macOS.** En la primera captura, macOS pide el permiso de «Grabación de pantalla». Después de concederlo hay que reiniciar la app. Sin el permiso, la app muestra una explicación con un botón que lleva a Ajustes del Sistema. Las compilaciones sin certificado de firma solo llevan una firma ad hoc: tras cada recompilación el permiso deja de ser válido (`tccutil reset ScreenCapture com.krocon.screenshot-commander` y, después, volver a permitirlo). Si el llavero del Mac contiene un certificado de firma, `npm run app:build` firma la app con él y el permiso se conserva tras recompilar.
 - **macOS, API de captura obsoleta.** `xcap` usa `CGWindowListCreateImage`. Funciona en macOS 27, pero Apple la ha declarado obsoleta; pasar a ScreenCaptureKit sería el siguiente paso y solo afecta a `capture.rs`.
 - **Perfil de color.** Los píxeles se toman tal cual y no se incrusta ningún perfil ICC. En pantallas de gama amplia, los colores pueden verse ligeramente distintos en otros programas. No se ha investigado.
 - **Pantalla bloqueada o en reposo.** La app indica «No se encontró ninguna pantalla».
@@ -115,7 +115,7 @@ npm run dev
 
 En el navegador, un backend de demostración proporciona una «captura» dibujada. `?overlay` muestra la superposición de selección, `?empty` el estado vacío, `?scale=1` simula una pantalla 1x y `?lang=fr` fuerza un idioma.
 
-`npm run app:build` crea `.app`/`.dmg`, `.msi`/instalador NSIS o `.deb`/`.rpm`/AppImage en `src-tauri/target/release/bundle/`, según el sistema. `.github/workflows/build.yml` compila y ejecuta las pruebas en los tres sistemas.
+`npm run app:build` crea `.app`/`.dmg`, `.msi`/instalador NSIS o `.deb`/`.rpm`/AppImage en `src-tauri/target/release/bundle/`, según el sistema. En un Mac firma la app con un certificado del llavero si lo hay («Developer ID Application» o, si no, «Apple Development»); `APPLE_SIGNING_IDENTITY=-` lo desactiva. Las compilaciones de GitHub no están firmadas. `.github/workflows/build.yml` compila y ejecuta las pruebas en los tres sistemas.
 
 ## Arquitectura
 

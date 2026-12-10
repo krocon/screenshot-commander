@@ -74,7 +74,7 @@ N’ont notamment pas été testés : plusieurs moniteurs, des facteurs d’éch
 ### Limitations connues
 
 - **Sélection par moniteur.** Chaque écran a son propre overlay ; une sélection ne peut pas franchir la limite entre deux moniteurs.
-- **Autorisation macOS.** À la première capture, macOS demande l’autorisation « Enregistrement de l’écran ». Une fois celle-ci accordée, il faut relancer l’app. Sans autorisation, l’app affiche une explication et un bouton menant à Réglages Système. Les builds de développement ne portent qu’une signature ad hoc : après chaque recompilation, l’autorisation ne vaut plus (`tccutil reset ScreenCapture com.krocon.screenshot-commander`, puis autoriser de nouveau).
+- **Autorisation macOS.** À la première capture, macOS demande l’autorisation « Enregistrement de l’écran ». Une fois celle-ci accordée, il faut relancer l’app. Sans autorisation, l’app affiche une explication et un bouton menant à Réglages Système. Les builds sans certificat de signature ne portent qu’une signature ad hoc : après chaque recompilation, l’autorisation ne vaut plus (`tccutil reset ScreenCapture com.krocon.screenshot-commander`, puis autoriser de nouveau). Si le trousseau du Mac contient un certificat de signature, `npm run app:build` signe l’app avec celui-ci, et l’autorisation survit aux recompilations.
 - **macOS, API de capture obsolète.** `xcap` utilise `CGWindowListCreateImage`. Cette API fonctionne sous macOS 27, mais Apple l’a déclarée obsolète ; passer à ScreenCaptureKit serait la prochaine étape et ne toucherait que `capture.rs`.
 - **Profil de couleur.** Les pixels sont repris tels quels et aucun profil ICC n’est incorporé. Sur les écrans à gamut étendu, les couleurs peuvent paraître légèrement différentes dans d’autres programmes. Ce point n’a pas été étudié.
 - **Écran verrouillé ou en veille.** L’app indique « Aucun écran n’a été trouvé ».
@@ -115,7 +115,7 @@ npm run dev
 
 Dans le navigateur, un backend de démonstration fournit une « capture » dessinée. `?overlay` affiche l’overlay de sélection, `?empty` l’état vide, `?scale=1` simule un écran 1x, `?lang=fr` force une langue.
 
-Selon le système, `npm run app:build` produit `.app`/`.dmg`, `.msi`/installeur NSIS ou `.deb`/`.rpm`/AppImage dans `src-tauri/target/release/bundle/`. `.github/workflows/build.yml` compile et teste sur les trois systèmes.
+Selon le système, `npm run app:build` produit `.app`/`.dmg`, `.msi`/installeur NSIS ou `.deb`/`.rpm`/AppImage dans `src-tauri/target/release/bundle/`. Sur Mac, la commande signe l’app avec un certificat du trousseau s’il y en a un (« Developer ID Application », sinon « Apple Development ») ; `APPLE_SIGNING_IDENTITY=-` désactive ce comportement. Les builds de GitHub ne sont pas signés. `.github/workflows/build.yml` compile et teste sur les trois systèmes.
 
 ## Architecture
 

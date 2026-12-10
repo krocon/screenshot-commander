@@ -11,7 +11,7 @@
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "tauri": "tauri",
     "dev": "tauri dev",
-    "app:build": "tauri build",
+    "app:build": "node scripts/app-build.mjs",
     "site:test": "node --test scripts/site.test.mjs",
     "site:shots": "node scripts/site-shots.mjs"
   },

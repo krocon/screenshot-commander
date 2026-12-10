@@ -74,7 +74,7 @@ Not tested in particular: several monitors, mixed scale factors, Windows at 125/
 ### Known limitations
 
 - **Selection per monitor.** Each display gets its own overlay; a selection cannot cross a monitor border.
-- **macOS permission.** On the first capture macOS asks for “Screen Recording”. After allowing it the app has to be restarted. Without the permission the app shows an explanation with a button to System Settings. Developer builds are only ad-hoc signed: after every rebuild the permission no longer applies (`tccutil reset ScreenCapture com.krocon.screenshot-commander`, then allow again).
+- **macOS permission.** On the first capture macOS asks for “Screen Recording”. After allowing it the app has to be restarted. Without the permission the app shows an explanation with a button to System Settings. Builds without a signing certificate are only ad-hoc signed: after every rebuild the permission no longer applies (`tccutil reset ScreenCapture com.krocon.screenshot-commander`, then allow again). On a Mac with a signing certificate in the keychain, `npm run app:build` signs the app, and the permission survives rebuilds.
 - **macOS, deprecated capture API.** `xcap` uses `CGWindowListCreateImage`. It works on macOS 27 but is deprecated by Apple; moving to ScreenCaptureKit would be the next step and only affects `capture.rs`.
 - **Colour profile.** Pixels are taken as they are and no ICC profile is embedded. On wide-gamut displays colours may look slightly different in other programs. Not investigated.
 - **Locked or sleeping screen.** The app reports “no display found”.
@@ -115,7 +115,7 @@ npm run dev
 
 In the browser a demo backend supplies a drawn “screenshot”. `?overlay` shows the selection overlay, `?empty` the empty state, `?scale=1` simulates a 1x display, `?lang=fr` forces a language.
 
-`npm run app:build` creates `.app`/`.dmg`, `.msi`/NSIS installer or `.deb`/`.rpm`/AppImage under `src-tauri/target/release/bundle/`, depending on the system. `.github/workflows/build.yml` builds and tests on all three systems.
+`npm run app:build` creates `.app`/`.dmg`, `.msi`/NSIS installer or `.deb`/`.rpm`/AppImage under `src-tauri/target/release/bundle/`, depending on the system. On a Mac it signs the app with a certificate from the keychain if there is one (“Developer ID Application”, otherwise “Apple Development”); `APPLE_SIGNING_IDENTITY=-` turns that off. The builds from GitHub are unsigned. `.github/workflows/build.yml` builds and tests on all three systems.
 
 ## Architecture
 
