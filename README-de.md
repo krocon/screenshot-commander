@@ -109,13 +109,16 @@ npm run dev
 | `npm start`          | Nur das Frontend im Browser (`http://localhost:4200`) mit einem Demo-Backend   |
 | `npm test`           | Frontend-Tests (Vitest über `ng test`)                                         |
 | `npm run test:rust`  | Rust-Tests                                                                     |
+| `npm run scripts:test` | Prüft Version, Release-Skripte und die Werbeseite |
 | `npm run site:test`  | Prüft die Werbeseite in `site/`                                                |
 | `npm run site:shots` | Erzeugt die Bilder der Werbeseite neu (braucht `npm start` und Chrome)         |
 | `npm run app:build`  | Release-Build mit Installern für die aktuelle Plattform                        |
 
 Im Browser liefert ein Demo-Backend einen gezeichneten „Screenshot“. `?overlay` zeigt das Auswahl-Overlay, `?empty` den Leerzustand, `?scale=1` simuliert ein 1x-Display, `?lang=fr` erzwingt eine Sprache.
 
-`npm run app:build` erzeugt unter `src-tauri/target/release/bundle/` je nach System `.app`/`.dmg`, `.msi`/NSIS-Installer oder `.deb`/`.rpm`/AppImage. Auf dem Mac signiert es die App mit einem Zertifikat aus dem Schlüsselbund, falls eines vorhanden ist („Developer ID Application“, sonst „Apple Development“); `APPLE_SIGNING_IDENTITY=-` schaltet das ab. Die Builds von GitHub sind unsigniert. `.github/workflows/build.yml` baut und testet auf allen drei Systemen.
+`npm run app:build` erzeugt unter `src-tauri/target/release/bundle/` je nach System `.app`/`.dmg`, `.msi`/NSIS-Installer oder `.deb`/`.rpm`/AppImage. Auf dem Mac signiert es die App mit einem Zertifikat aus dem Schlüsselbund, falls eines vorhanden ist („Developer ID Application“, sonst „Apple Development“); `APPLE_SIGNING_IDENTITY=-` schaltet das ab. Ohne Zertifikat und in den Builds von GitHub bekommt die App nur eine Ad-hoc-Signatur. `.github/workflows/build.yml` baut und testet auf allen drei Systemen.
+
+Releases: `.github/workflows/release.yml` baut die Pakete für alle drei Systeme (macOS als universelle App) und hängt sie an einen Release-Entwurf auf GitHub. Version, Checkliste und Signieren beschreibt [docs/release.md](docs/release.md) (englisch).
 
 ## Architektur
 

@@ -109,13 +109,16 @@ npm run dev
 | `npm start`          | Uniquement le frontend dans le navigateur (`http://localhost:4200`), avec le backend de démonstration |
 | `npm test`           | Tests du frontend (Vitest via `ng test`)                                                              |
 | `npm run test:rust`  | Tests Rust                                                                                            |
+| `npm run scripts:test` | Vérifie la version, les scripts de release et la page de présentation |
 | `npm run site:test`  | Vérifie la page de présentation dans `site/`                                                          |
 | `npm run site:shots` | Régénère les images de la page de présentation (nécessite `npm start` et Chrome)                      |
 | `npm run app:build`  | Build de release avec les installeurs pour la plateforme courante                                     |
 
 Dans le navigateur, un backend de démonstration fournit une « capture » dessinée. `?overlay` affiche l’overlay de sélection, `?empty` l’état vide, `?scale=1` simule un écran 1x, `?lang=fr` force une langue.
 
-Selon le système, `npm run app:build` produit `.app`/`.dmg`, `.msi`/installeur NSIS ou `.deb`/`.rpm`/AppImage dans `src-tauri/target/release/bundle/`. Sur Mac, la commande signe l’app avec un certificat du trousseau s’il y en a un (« Developer ID Application », sinon « Apple Development ») ; `APPLE_SIGNING_IDENTITY=-` désactive ce comportement. Les builds de GitHub ne sont pas signés. `.github/workflows/build.yml` compile et teste sur les trois systèmes.
+Selon le système, `npm run app:build` produit `.app`/`.dmg`, `.msi`/installeur NSIS ou `.deb`/`.rpm`/AppImage dans `src-tauri/target/release/bundle/`. Sur Mac, la commande signe l’app avec un certificat du trousseau s’il y en a un (« Developer ID Application », sinon « Apple Development ») ; `APPLE_SIGNING_IDENTITY=-` désactive ce comportement. Sans certificat, et dans les builds de GitHub, l’app ne reçoit qu’une signature ad hoc. `.github/workflows/build.yml` compile et teste sur les trois systèmes.
+
+Releases : `.github/workflows/release.yml` compile les paquets pour les trois systèmes (macOS en app universelle) et les joint à un brouillon de release sur GitHub. La version, la liste de contrôle et la signature sont décrites dans [docs/release.md](docs/release.md) (en anglais).
 
 ## Architecture
 

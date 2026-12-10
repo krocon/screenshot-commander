@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Screenshot Commander",
-  "version": "0.1.0",
+  "version": "../package.json",
   "identifier": "com.krocon.screenshot-commander",
   "build": {
     "frontendDist": "../dist/screenshot-commander/browser",
@@ -30,10 +30,13 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["deb", "rpm", "appimage", "dmg", "app", "msi", "nsis"],
+    "publisher": "Marc Kronberg",
+    "copyright": "© 2026 Marc Kronberg",
+    "homepage": "https://github.com/krocon/screenshot-commander",
     "category": "Utility",
     "shortDescription": "Screenshot, annotate, copy.",
-    "longDescription": "Select a screen region with a global shortcut, add text, highlights and arrows, and copy the result to the clipboard as PNG.",
+    "longDescription": "Select a screen region with a global shortcut, add text, highlights, arrows and freehand lines, and copy the result to the clipboard as PNG.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -42,11 +45,40 @@
       "icons/icon.ico"
     ],
     "macOS": {
-      "minimumSystemVersion": "11.0"
+      "minimumSystemVersion": "11.0",
+      "hardenedRuntime": true,
+      "signingIdentity": "-",
+      "dmg": {
+        "windowSize": { "width": 660, "height": 400 },
+        "appPosition": { "x": 180, "y": 170 },
+        "applicationFolderPosition": { "x": 480, "y": 170 }
+      }
+    },
+    "windows": {
+      "certificateThumbprint": null,
+      "digestAlgorithm": "sha256",
+      "timestampUrl": "http://timestamp.digicert.com",
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "wix": {
+        "language": "en-US",
+        "upgradeCode": "93d9e7a3-bc89-5129-9aac-508288ae06da"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["English", "German", "French", "Spanish", "Polish", "Russian"],
+        "displayLanguageSelector": false
+      }
     },
     "linux": {
       "deb": {
-        "depends": ["libpipewire-0.3-0"]
+        "depends": ["libpipewire-0.3-0"],
+        "section": "utils"
+      },
+      "rpm": {
+        "release": "1"
+      },
+      "appimage": {
+        "bundleMediaFramework": false
       }
     }
   }

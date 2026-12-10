@@ -109,13 +109,16 @@ npm run dev
 | `npm start`          | Sam frontend w przeglądarce (`http://localhost:4200`), backend demonstracyjny |
 | `npm test`           | Testy frontendu (Vitest przez `ng test`)                                      |
 | `npm run test:rust`  | Testy Rusta                                                                   |
+| `npm run scripts:test` | Sprawdza wersję, skrypty wydań i stronę promocyjną |
 | `npm run site:test`  | Sprawdza stronę promocyjną w `site/`                                          |
 | `npm run site:shots` | Tworzy od nowa obrazy strony promocyjnej (wymaga `npm start` i Chrome)        |
 | `npm run app:build`  | Kompilacja wydania z instalatorami dla bieżącej platformy                     |
 
 W przeglądarce backend demonstracyjny dostarcza narysowany „zrzut ekranu”. `?overlay` pokazuje nakładkę zaznaczania, `?empty` – stan pusty, `?scale=1` symuluje ekran 1x, a `?lang=fr` wymusza język.
 
-`npm run app:build` tworzy, zależnie od systemu, `.app`/`.dmg`, `.msi`/instalator NSIS albo `.deb`/`.rpm`/AppImage w katalogu `src-tauri/target/release/bundle/`. Na Macu polecenie podpisuje aplikację certyfikatem z pęku kluczy, jeśli taki jest („Developer ID Application”, a w razie jego braku „Apple Development”); `APPLE_SIGNING_IDENTITY=-` to wyłącza. Kompilacje z GitHuba nie są podpisane. `.github/workflows/build.yml` kompiluje i testuje na wszystkich trzech systemach.
+`npm run app:build` tworzy, zależnie od systemu, `.app`/`.dmg`, `.msi`/instalator NSIS albo `.deb`/`.rpm`/AppImage w katalogu `src-tauri/target/release/bundle/`. Na Macu polecenie podpisuje aplikację certyfikatem z pęku kluczy, jeśli taki jest („Developer ID Application”, a w razie jego braku „Apple Development”); `APPLE_SIGNING_IDENTITY=-` to wyłącza. Bez certyfikatu oraz w kompilacjach z GitHuba aplikacja dostaje tylko podpis ad hoc. `.github/workflows/build.yml` kompiluje i testuje na wszystkich trzech systemach.
+
+Wydania: `.github/workflows/release.yml` buduje pakiety dla wszystkich trzech systemów (macOS jako aplikacja uniwersalna) i dołącza je do szkicu wydania na GitHubie. Wersję, listę kontrolną i podpisywanie opisuje [docs/release.md](docs/release.md) (po angielsku).
 
 ## Architektura
 

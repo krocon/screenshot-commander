@@ -1,0 +1,221 @@
+# Builds the installable packages for macOS (universal .dmg/.app), Windows (.msi and
+# NSIS -setup.exe) and Linux (.deb, .rpm, .AppImage) with tauri-apps/tauri-action and
+# attaches them to a DRAFT GitHub release.
+#
+# Triggers: manually (Actions → Release → Run workflow) or by pushing a tag `v*`.
+# Nothing is published automatically: the release stays a draft until it is published
+# by hand. The steps around it are described in docs/release.md.
+#
+# Signing is optional. Without the secrets below the macOS app only gets an ad-hoc
+# signature (Gatekeeper warning) and the Windows installers none (SmartScreen warning).
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: 'Create the GitHub release as a draft'
+        type: boolean
+        default: true
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write # create the (draft) release and upload the packages
+
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Versions and scripts
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Versions agree (and match the tag, if any)
+        id: v
+        run: |
+          node scripts/version.mjs check
+          v=$(node -p "require('./package.json').version")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v$v" ]]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match package.json version $v"; exit 1
+          fi
+      # Version script, release notes and the promo page; none of them needs `npm ci`.
+      - run: node --test "scripts/*.test.mjs"
+
+  build:
+    name: ${{ matrix.name }}
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            platform: macos-latest
+            args: --target universal-apple-darwin
+            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
+            bundle_dir: src-tauri/target/universal-apple-darwin/release/bundle
+          # The oldest supported Ubuntu runner, so the packages also run with an older glibc.
+          - name: Linux
+            platform: ubuntu-22.04
+            args: ''
+            rust_targets: ''
+            bundle_dir: src-tauri/target/release/bundle
+          - name: Windows
+            platform: windows-latest
+            args: ''
+            rust_targets: ''
+            bundle_dir: src-tauri/target/release/bundle
+    runs-on: ${{ matrix.platform }}
+    env:
+      # secrets cannot be used in `if:` directly
+      HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERTIFICATE != '' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev \
+            libpipewire-0.3-dev libclang-dev clang pkg-config libxcb1-dev \
+            libxcb-randr0-dev libxcb-shm0-dev libwayland-dev libdbus-1-dev \
+            libgbm-dev libegl-dev rpm xvfb dbus-x11
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_targets }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+
+      # --- Windows code signing (optional) ------------------------------------------
+      # Imports a .pfx (base64 in WINDOWS_CERTIFICATE) into the user store and tells
+      # Tauri its thumbprint. Skipped when the secret is missing → unsigned installers.
+      - name: Import Windows certificate
+        if: runner.os == 'Windows' && env.HAS_WINDOWS_CERT == 'true'
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        shell: pwsh
+        run: |
+          $bytes = [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE)
+          $pfx = Join-Path $env:RUNNER_TEMP 'cert.pfx'
+          [IO.File]::WriteAllBytes($pfx, $bytes)
+          $pw = ConvertTo-SecureString -String $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $pw
+          Remove-Item $pfx
+          $conf = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          $conf.bundle.windows.certificateThumbprint = $cert.Thumbprint
+          $conf | ConvertTo-Json -Depth 32 | Set-Content src-tauri/tauri.conf.json -Encoding utf8
+
+      # --- macOS signing + notarisation (optional) ------------------------------------
+      # Only non-empty secrets are exported: an empty APPLE_CERTIFICATE would make the
+      # bundler try (and fail) to import a certificate. No secrets → the ad-hoc signature
+      # from tauri.conf.json (`signingIdentity: "-"`), no notarisation.
+      - name: macOS signing secrets
+        if: runner.os == 'macOS'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # Notarisation with an App Store Connect API key (preferred to the Apple ID):
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: |
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID APPLE_API_ISSUER APPLE_API_KEY; do
+            if [ -n "${!name}" ]; then echo "$name=${!name}" >> "$GITHUB_ENV"; fi
+          done
+          # The bundler wants a file path for the .p8 key; write it to the runner's temp dir.
+          if [ -n "$APPLE_API_PRIVATE_KEY" ]; then
+            key="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY}.p8"
+            printf '%s\n' "$APPLE_API_PRIVATE_KEY" > "$key"
+            chmod 600 "$key"
+            echo "APPLE_API_KEY_PATH=$key" >> "$GITHUB_ENV"
+          fi
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: Screenshot Commander v__VERSION__
+          releaseBody: 'Packages for macOS (universal), Windows and Linux. Replace this text with the release notes before publishing (docs/release.md).'
+          releaseDraft: ${{ github.event_name != 'workflow_dispatch' || inputs.draft }}
+          prerelease: ${{ startsWith(needs.check.outputs.version, '0.') }}
+          args: ${{ matrix.args }}
+
+      # --- what was built ---------------------------------------------------------------
+      # The facts a release needs: which packages, for which processors, signed how.
+      - name: Inspect the packages
+        shell: bash
+        env:
+          BUNDLES: ${{ matrix.bundle_dir }}
+        run: |
+          find "$BUNDLES" -type f \( -name '*.dmg' -o -name '*.app.tar.gz' -o -name '*.msi' \
+            -o -name '*-setup.exe' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \) \
+            -exec ls -l {} +
+          case "$RUNNER_OS" in
+            macOS)
+              app="$BUNDLES/macos/Screenshot Commander.app"
+              echo "processors: $(lipo -archs "$app/Contents/MacOS/screenshot-commander")"
+              codesign --verify --deep --strict --verbose=2 "$app"
+              codesign -dv --verbose=2 "$app" 2>&1 | grep -E '^(Identifier|Signature|TeamIdentifier|Authority|CodeDirectory)' || true
+              hdiutil verify "$BUNDLES"/dmg/*.dmg
+              spctl -a -t exec -vv "$app" || echo "::notice::Gatekeeper does not accept the app as it is (expected without a Developer ID certificate and notarisation)."
+              ;;
+            Linux)
+              dpkg-deb --info "$BUNDLES"/deb/*.deb
+              rpm -qpi "$BUNDLES"/rpm/*.rpm
+              echo "needs glibc up to: $(objdump -T src-tauri/target/release/screenshot-commander | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)"
+              ;;
+            Windows)
+              powershell -NoProfile -Command "Get-ChildItem -Recurse '$BUNDLES' -Include *.msi,*-setup.exe | Get-AuthenticodeSignature | Format-Table -AutoSize Status, Path"
+              ;;
+          esac
+
+      # Starts the freshly built app once and looks whether it is still running after a
+      # few seconds. It cannot take a screenshot here, but it shows that the app comes up
+      # on this system at all. A problem is reported as a warning and does not stop the
+      # release: a runner without a normal desktop is not proof that the app is broken.
+      - name: Start the app once
+        shell: bash
+        env:
+          BUNDLES: ${{ matrix.bundle_dir }}
+        run: |
+          case "$RUNNER_OS" in
+            macOS) launch=("$BUNDLES/macos/Screenshot Commander.app/Contents/MacOS/screenshot-commander") ;;
+            Linux) launch=(xvfb-run -a dbus-run-session -- src-tauri/target/release/screenshot-commander) ;;
+            Windows) launch=(src-tauri/target/release/screenshot-commander.exe) ;;
+          esac
+          "${launch[@]}" --hidden > app-output.log 2>&1 &
+          pid=$!
+          sleep 12
+          if kill -0 "$pid" 2>/dev/null; then
+            echo "::notice::$RUNNER_OS: the app was still running 12 seconds after its start."
+            kill "$pid" 2>/dev/null || true
+          else
+            wait "$pid" && code=0 || code=$?
+            echo "::warning::$RUNNER_OS: the app ended by itself within 12 seconds (exit code $code)."
+          fi
+          echo "--- output of the app ---"
+          cat app-output.log || true
+          echo "--- log file of the app ---"
+          find "$HOME" "${LOCALAPPDATA:-/nonexistent}" -maxdepth 6 -name 'Screenshot Commander.log' -path '*com.krocon.screenshot-commander*' -exec cat {} + 2>/dev/null || true

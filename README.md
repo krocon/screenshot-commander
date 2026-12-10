@@ -109,13 +109,16 @@ npm run dev
 | `npm start`          | Only the frontend in the browser (`http://localhost:4200`), demo backend    |
 | `npm test`           | Frontend tests (Vitest via `ng test`)                                       |
 | `npm run test:rust`  | Rust tests                                                                  |
+| `npm run scripts:test` | Checks the version, the release scripts and the promo page |
 | `npm run site:test`  | Checks the promo page in `site/`                                            |
 | `npm run site:shots` | Re-creates the pictures of the promo page (needs `npm start` and Chrome)    |
 | `npm run app:build`  | Release build with installers for the current platform                      |
 
 In the browser a demo backend supplies a drawn “screenshot”. `?overlay` shows the selection overlay, `?empty` the empty state, `?scale=1` simulates a 1x display, `?lang=fr` forces a language.
 
-`npm run app:build` creates `.app`/`.dmg`, `.msi`/NSIS installer or `.deb`/`.rpm`/AppImage under `src-tauri/target/release/bundle/`, depending on the system. On a Mac it signs the app with a certificate from the keychain if there is one (“Developer ID Application”, otherwise “Apple Development”); `APPLE_SIGNING_IDENTITY=-` turns that off. The builds from GitHub are unsigned. `.github/workflows/build.yml` builds and tests on all three systems.
+`npm run app:build` creates `.app`/`.dmg`, `.msi`/NSIS installer or `.deb`/`.rpm`/AppImage under `src-tauri/target/release/bundle/`, depending on the system. On a Mac it signs the app with a certificate from the keychain if there is one (“Developer ID Application”, otherwise “Apple Development”); `APPLE_SIGNING_IDENTITY=-` turns that off. Without a certificate, and in the builds from GitHub, the app only gets an ad-hoc signature. `.github/workflows/build.yml` builds and tests on all three systems.
+
+Releases: `.github/workflows/release.yml` builds the packages for all three systems (macOS as a universal app) and attaches them to a draft release on GitHub. The version, the checklist and signing are described in [docs/release.md](docs/release.md).
 
 ## Architecture
 

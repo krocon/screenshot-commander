@@ -109,13 +109,16 @@ npm run dev
 | `npm start`          | Solo el frontend en el navegador (`http://localhost:4200`), con el backend de demostración |
 | `npm test`           | Pruebas del frontend (Vitest mediante `ng test`)                                           |
 | `npm run test:rust`  | Pruebas de Rust                                                                            |
+| `npm run scripts:test` | Comprueba la versión, los scripts de publicación y la página promocional |
 | `npm run site:test`  | Comprueba la página promocional de `site/`                                                 |
 | `npm run site:shots` | Vuelve a generar las imágenes de la página promocional (necesita `npm start` y Chrome)     |
 | `npm run app:build`  | Compilación de release con instaladores para la plataforma actual                          |
 
 En el navegador, un backend de demostración proporciona una «captura» dibujada. `?overlay` muestra la superposición de selección, `?empty` el estado vacío, `?scale=1` simula una pantalla 1x y `?lang=fr` fuerza un idioma.
 
-`npm run app:build` crea `.app`/`.dmg`, `.msi`/instalador NSIS o `.deb`/`.rpm`/AppImage en `src-tauri/target/release/bundle/`, según el sistema. En un Mac firma la app con un certificado del llavero si lo hay («Developer ID Application» o, si no, «Apple Development»); `APPLE_SIGNING_IDENTITY=-` lo desactiva. Las compilaciones de GitHub no están firmadas. `.github/workflows/build.yml` compila y ejecuta las pruebas en los tres sistemas.
+`npm run app:build` crea `.app`/`.dmg`, `.msi`/instalador NSIS o `.deb`/`.rpm`/AppImage en `src-tauri/target/release/bundle/`, según el sistema. En un Mac firma la app con un certificado del llavero si lo hay («Developer ID Application» o, si no, «Apple Development»); `APPLE_SIGNING_IDENTITY=-` lo desactiva. Sin certificado, y en las compilaciones de GitHub, la app solo recibe una firma ad hoc. `.github/workflows/build.yml` compila y ejecuta las pruebas en los tres sistemas.
+
+Versiones publicadas: `.github/workflows/release.yml` compila los paquetes para los tres sistemas (macOS como app universal) y los adjunta a un borrador de release en GitHub. La versión, la lista de comprobación y la firma se describen en [docs/release.md](docs/release.md) (en inglés).
 
 ## Arquitectura
 

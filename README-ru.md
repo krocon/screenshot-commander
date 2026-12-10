@@ -109,13 +109,16 @@ npm run dev
 | `npm start`          | Только фронтенд в браузере (`http://localhost:4200`), демо-бэкенд          |
 | `npm test`           | Тесты фронтенда (Vitest через `ng test`)                                   |
 | `npm run test:rust`  | Тесты Rust                                                                 |
+| `npm run scripts:test` | Проверяет версию, скрипты релиза и промо-страницу |
 | `npm run site:test`  | Проверяет промо-страницу в `site/`                                         |
 | `npm run site:shots` | Заново создаёт изображения для промо-страницы (нужны `npm start` и Chrome) |
 | `npm run app:build`  | Релизная сборка с установщиками для текущей платформы                      |
 
 В браузере демо-бэкенд подставляет нарисованный «снимок экрана». `?overlay` показывает оверлей выделения, `?empty` — пустое состояние, `?scale=1` имитирует дисплей 1x, `?lang=fr` принудительно задаёт язык.
 
-`npm run app:build` создаёт в `src-tauri/target/release/bundle/` — в зависимости от системы — `.app`/`.dmg`, `.msi`/установщик NSIS или `.deb`/`.rpm`/AppImage. На Mac команда подписывает приложение сертификатом из связки ключей, если он есть («Developer ID Application», иначе «Apple Development»); `APPLE_SIGNING_IDENTITY=-` это отключает. Сборки с GitHub не подписаны. `.github/workflows/build.yml` выполняет сборку и тесты на всех трёх системах.
+`npm run app:build` создаёт в `src-tauri/target/release/bundle/` — в зависимости от системы — `.app`/`.dmg`, `.msi`/установщик NSIS или `.deb`/`.rpm`/AppImage. На Mac команда подписывает приложение сертификатом из связки ключей, если он есть («Developer ID Application», иначе «Apple Development»); `APPLE_SIGNING_IDENTITY=-` это отключает. Без сертификата и в сборках с GitHub приложение получает только подпись ad-hoc. `.github/workflows/build.yml` выполняет сборку и тесты на всех трёх системах.
+
+Релизы: `.github/workflows/release.yml` собирает пакеты для всех трёх систем (macOS — универсальное приложение) и прикрепляет их к черновику релиза на GitHub. Версия, контрольный список и подпись описаны в [docs/release.md](docs/release.md) (на английском).
 
 ## Архитектура
 
