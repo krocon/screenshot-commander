@@ -64,7 +64,7 @@ Ehrlicher Stand: **Ausgeführt und geprüft wurde bisher nur macOS.** Windows un
 
 | Plattform     | Aufnahme                                       | Bereichsauswahl              | Tastenkürzel            | Zwischenablage                         | Stand                                                                   |
 | ------------- | ---------------------------------------------- | ---------------------------- | ----------------------- | -------------------------------------- | ----------------------------------------------------------------------- |
-| macOS 11+     | CoreGraphics (über `xcap`)                     | eigenes Overlay je Display   | ja                      | `public.png` auf dem Pasteboard        | **getestet** auf macOS 27.2, Apple Silicon, ein Retina-Display (2x)     |
+| macOS 12+     | CoreGraphics (über `xcap`)                     | eigenes Overlay je Display   | ja                      | `public.png` auf dem Pasteboard        | **getestet** auf macOS 27.2, Apple Silicon, ein Retina-Display (2x)     |
 | Windows 10/11 | GDI (über `xcap`)                              | eigenes Overlay je Monitor   | ja                      | `PNG` + `CF_DIBV5` (über `arboard`)    | Typprüfung für `x86_64-pc-windows-msvc` bestanden, **nicht ausgeführt** |
 | Linux X11     | XCB (über `xcap`)                              | eigenes Overlay je Monitor   | ja (X11-Grab)           | `image/png` (über `arboard`)           | im Debian-Container kompiliert, Rust-Tests grün, **nicht ausgeführt**   |
 | Linux Wayland | XDG-Desktop-Portal (`Screenshot`, interaktiv)  | Auswahl-UI des Desktops      | nein, siehe `--capture` | data-control-Protokoll oder XWayland   | kompiliert, **nicht ausgeführt**; hängt von Portal und Compositor ab    |

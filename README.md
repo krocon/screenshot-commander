@@ -64,7 +64,7 @@ Honest status: **only macOS has been run and checked so far.** Windows and Linux
 
 | Platform      | Capture                                        | Selecting an area            | Shortcut            | Clipboard                             | Status                                                                 |
 | ------------- | ---------------------------------------------- | ---------------------------- | ------------------- | ------------------------------------- | ---------------------------------------------------------------------- |
-| macOS 11+     | CoreGraphics (via `xcap`)                      | own overlay per display      | yes                 | `public.png` on the pasteboard        | **tested** on macOS 27.2, Apple Silicon, one Retina display (2x)       |
+| macOS 12+     | CoreGraphics (via `xcap`)                      | own overlay per display      | yes                 | `public.png` on the pasteboard        | **tested** on macOS 27.2, Apple Silicon, one Retina display (2x)       |
 | Windows 10/11 | GDI (via `xcap`)                               | own overlay per monitor      | yes                 | `PNG` + `CF_DIBV5` (via `arboard`)    | type-checks for `x86_64-pc-windows-msvc`, **not run**                  |
 | Linux X11     | XCB (via `xcap`)                               | own overlay per monitor      | yes (X11 grab)      | `image/png` (via `arboard`)           | compiled in a Debian container, Rust tests pass, **not run**           |
 | Linux Wayland | XDG desktop portal (`Screenshot`, interactive) | the desktop's own selection  | no, see `--capture` | data-control protocol or XWayland     | compiled, **not run**; depends on portal and compositor                |

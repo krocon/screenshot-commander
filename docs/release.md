@@ -44,7 +44,7 @@ releases page like any other.
 
 | System  | Packages                                                 | Settings                                                                                                                                                                                      |
 | ------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| macOS   | `.dmg`, `.app.tar.gz` (universal: Apple Silicon + Intel) | `minimumSystemVersion` 11.0, Hardened Runtime, ad-hoc signature unless a certificate is given                                                                                                 |
+| macOS   | `.dmg`, `.app.tar.gz` (universal: Apple Silicon + Intel) | `minimumSystemVersion` 12.0 (the web view of macOS 11 is too old for Angular 22), Hardened Runtime, ad-hoc signature unless a certificate is given                                            |
 | Windows | `-setup.exe` (NSIS), `.msi` (WiX)                        | NSIS installs for the current user without admin rights, in the system's language (English, German, French, Spanish, Polish, Russian); WebView2 through the bootstrapper; fixed `upgradeCode` |
 | Linux   | `.deb`, `.rpm`, `.AppImage`                              | built on Ubuntu 22.04 so that an older glibc is enough; `.deb` depends on `libpipewire-0.3-0`                                                                                                 |
 
