@@ -33,6 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
+      build: ${{ steps.v.outputs.build }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -40,6 +41,8 @@ jobs:
           node-version: 24
       - name: Versions agree (and match the tag, if any)
         id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           node scripts/version.mjs check
           v=$(node -p "require('./package.json').version")
@@ -47,12 +50,27 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v$v" ]]; then
             echo "::error::tag $GITHUB_REF_NAME does not match package.json version $v"; exit 1
           fi
+          # A published version is never built again: new packages would replace the files
+          # people have already downloaded. Publishing a draft that was built by hand
+          # creates its tag, and that tag starts this workflow once more: nothing to do then.
+          build=true
+          draft=$(gh release view "v$v" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || true)
+          if [[ "$draft" == "false" ]]; then
+            if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+              echo "::notice::v$v is already published; this run was started by its tag. Nothing is built."
+              build=false
+            else
+              echo "::error::v$v is already published. Set the next version first (npm run version:set)."; exit 1
+            fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
       # Version script, release notes and the promo page; none of them needs `npm ci`.
       - run: node --test "scripts/*.test.mjs"
 
   build:
     name: ${{ matrix.name }}
     needs: check
+    if: needs.check.outputs.build == 'true'
     strategy:
       fail-fast: false
       matrix:

@@ -37,6 +37,10 @@ npm run version:check
 5. Read the two checking steps of each build job (see below), install the packages from the draft on a real machine
    per system where you can, paste the release notes and publish the draft.
 
+A version that is published is never built again: started by hand, the workflow then stops with an error and asks
+for the next version. Publishing a draft that was built by hand creates its tag, which starts the workflow once more;
+that run sees the published release and builds nothing.
+
 Versions below 1.0 are marked as pre-release. GitHub then does not show them as “Latest”, but they are listed on the
 releases page like any other.
 
