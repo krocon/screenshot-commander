@@ -62,9 +62,11 @@ jobs:
             args: --target universal-apple-darwin
             rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
             bundle_dir: src-tauri/target/universal-apple-darwin/release/bundle
-          # The oldest supported Ubuntu runner, so the packages also run with an older glibc.
+          # Not the older ubuntu-22.04: its PipeWire headers (0.3.48) are too old for the
+          # bindings the capture library uses, the build fails there. The packages
+          # therefore need the glibc of Ubuntu 24.04 (2.39) or newer.
           - name: Linux
-            platform: ubuntu-22.04
+            platform: ubuntu-24.04
             args: ''
             rust_targets: ''
             bundle_dir: src-tauri/target/release/bundle
@@ -154,6 +156,9 @@ jobs:
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # AppImage: the `strip` that linuxdeploy brings along is too old for the libraries
+          # of current distributions and would abort the build. Only Linux reads this.
+          NO_STRIP: true
         with:
           tagName: v__VERSION__
           releaseName: Screenshot Commander v__VERSION__
