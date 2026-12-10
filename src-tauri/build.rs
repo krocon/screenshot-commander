@@ -1,4 +1,9 @@
 fn main() {
+    // The icons are compiled into the app (window icon, and the Dock icon of
+    // a development build), but Cargo does not know that. Without this line a
+    // new icon only shows up after some other change forces a rebuild.
+    println!("cargo:rerun-if-changed=icons");
+
     // Declaring the app's commands makes them subject to the capability
     // files: each window may only call what it is explicitly allowed to.
     let manifest = tauri_build::AppManifest::new().commands(&[
