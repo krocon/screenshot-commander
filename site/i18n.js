@@ -17,7 +17,7 @@
 
   const LINKS = Object.freeze({
     releases: 'https://github.com/krocon/screenshot-commander/releases',
-    readme: 'https://github.com/krocon/screenshot-commander#development',
+    install: 'https://github.com/krocon/screenshot-commander#installation',
   });
 
   const ALLOWED_TAGS = new Set(['b', 'i', 'code', 'kbd', 'a', 'mark']);
@@ -46,11 +46,11 @@
       "hero.ctaReleases": "Releases on GitHub",
       "hero.ctaSource": "Source on GitHub",
       "hero.note": [
-        "Version 0.1. macOS is tested; the Windows and Linux builds have not been run on real machines yet. No installers are published so far – ",
+        "Version 0.1.0 is a first release: macOS is tested, the Windows and Linux packages have not been used on real machines yet. The packages are not signed – ",
         {
           "tag": "a",
-          "link": "readme",
-          "text": "build it from source"
+          "link": "install",
+          "text": "how to open them"
         },
         "."
       ],
@@ -266,11 +266,11 @@
       "hero.ctaReleases": "Releases auf GitHub",
       "hero.ctaSource": "Quelltext auf GitHub",
       "hero.note": [
-        "Version 0.1. macOS ist getestet; die Builds für Windows und Linux liefen noch auf keinem echten Rechner. Installer gibt es bisher keine – ",
+        "Version 0.1.0 ist ein erstes Release: macOS ist getestet, die Pakete für Windows und Linux wurden noch auf keinem echten Rechner benutzt. Die Pakete sind nicht signiert – ",
         {
           "tag": "a",
-          "link": "readme",
-          "text": "aus dem Quelltext bauen"
+          "link": "install",
+          "text": "so lassen sie sich öffnen"
         },
         "."
       ],
@@ -487,11 +487,11 @@
       "hero.ctaReleases": "Releases sur GitHub",
       "hero.ctaSource": "Code source sur GitHub",
       "hero.note": [
-        "Version 0.1. La version macOS est testée ; les builds Windows et Linux n’ont pas encore été lancés sur de vraies machines. Aucun installeur n’est publié pour l’instant – il faut ",
+        "La version 0.1.0 est une première publication : la version macOS est testée, les paquets Windows et Linux n’ont pas encore été utilisés sur de vraies machines. Les paquets ne sont pas signés – ",
         {
           "tag": "a",
-          "link": "readme",
-          "text": "compiler l’app à partir des sources"
+          "link": "install",
+          "text": "voici comment les ouvrir"
         },
         "."
       ],
@@ -707,11 +707,11 @@
       "hero.ctaReleases": "Versiones en GitHub",
       "hero.ctaSource": "Código fuente en GitHub",
       "hero.note": [
-        "Versión 0.1. Probada en macOS; las compilaciones para Windows y Linux aún no se han ejecutado en equipos reales. Por ahora no hay instaladores publicados: ",
+        "La versión 0.1.0 es una primera publicación: está probada en macOS; los paquetes para Windows y Linux aún no se han usado en equipos reales. Los paquetes no están firmados: ",
         {
           "tag": "a",
-          "link": "readme",
-          "text": "compílala desde el código fuente"
+          "link": "install",
+          "text": "cómo abrirlos"
         },
         "."
       ],
@@ -927,11 +927,11 @@
       "hero.ctaReleases": "Wydania na GitHubie",
       "hero.ctaSource": "Kod źródłowy na GitHubie",
       "hero.note": [
-        "Wersja 0.1. Wersja dla macOS jest przetestowana; kompilacje dla Windows i Linuksa nie były jeszcze uruchamiane na prawdziwych komputerach. Instalatorów na razie nie ma – ",
+        "Wersja 0.1.0 to pierwsze wydanie: wersja dla macOS jest przetestowana, pakietów dla Windows i Linuksa nikt jeszcze nie używał na prawdziwych komputerach. Pakiety nie są podpisane – ",
         {
           "tag": "a",
-          "link": "readme",
-          "text": "zbuduj aplikację ze źródeł"
+          "link": "install",
+          "text": "zobacz, jak je otworzyć"
         },
         "."
       ],
@@ -1148,11 +1148,11 @@
       "hero.ctaReleases": "Релизы на GitHub",
       "hero.ctaSource": "Исходный код на GitHub",
       "hero.note": [
-        "Версия 0.1. В macOS приложение проверено; сборки для Windows и Linux на реальных компьютерах ещё не запускались. Установщики пока не опубликованы — ",
+        "Версия 0.1.0 — первый выпуск: в macOS приложение проверено, пакеты для Windows и Linux на реальных компьютерах ещё не использовались. Пакеты не подписаны — ",
         {
           "tag": "a",
-          "link": "readme",
-          "text": "соберите приложение из исходного кода"
+          "link": "install",
+          "text": "как их открыть"
         },
         "."
       ],

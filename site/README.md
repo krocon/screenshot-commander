@@ -76,9 +76,9 @@ Kein Build-Schritt. Alle Verweise innerhalb der Seite sind relativ.
   Beschreibung und Pause-Knopf, nichts ohne Skript versteckt, keine fremden Anfragen, Anker, alle sechs Sprachen
   vollständig, Tasten und Befehle in allen Sprachen gleich.
 - **Version und Downloads:** Die Knöpfe zeigen immer auf `https://github.com/krocon/screenshot-commander/releases`,
-  nie auf einzelne Dateien. Bisher ist dort nichts veröffentlicht; der Hinweis unter den Knöpfen (`hero.note`)
-  sagt das und verweist auf das Bauen aus dem Quelltext. Mit dem ersten Release diesen Text in allen Sprachen
-  und im HTML anpassen.
+  nie auf einzelne Dateien. Der Hinweis unter den Knöpfen (`hero.note`) nennt die Version, den Teststand und
+  verweist auf den Abschnitt „Installation“ der README (unsignierte Pakete öffnen). Bei jeder neuen Version die
+  Nummer dort in allen sechs Sprachen und im HTML anpassen (`docs/release.md`, Checkliste).
 - **Lizenz:** Das Repository hat noch keine Lizenzdatei, deshalb nennt die Seite keine. Nach der Entscheidung
   ergänzen (FAQ, Fußzeile).
 - **Open Graph:** `og:url`/`og:image` zeigen auf `https://krocon.de/products/screenshotcommander/` – bei anderem

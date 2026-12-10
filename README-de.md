@@ -84,6 +84,23 @@ Nicht getestet sind insbesondere: mehrere Monitore, gemischte Skalierungen, Wind
 - **Freihandlinien** lassen sich verschieben, umfärben und dicker oder dünner machen, aber nicht umformen.
 - **Overlay über Vollbild-Apps und auf weiteren Spaces (macOS)** ist vorgesehen, aber ungetestet.
 
+## Installation
+
+**Version 0.1.0** steht auf der [Releases-Seite bei GitHub](https://github.com/krocon/screenshot-commander/releases). Es ist ein erstes Release: Getestet ist bisher nur macOS (siehe [Plattformen](#plattformen)).
+
+| System | Voraussetzung | Paket |
+| --- | --- | --- |
+| macOS | 12 Monterey oder neuer, Apple Silicon oder Intel | `.dmg` (universell) |
+| Windows | 10 / 11 (x64) | `-setup.exe` (ohne Adminrechte) oder `.msi` |
+| Linux | x86_64, WebKitGTK 4.1, PipeWire – Ubuntu 24.04+, Debian 13+, Fedora 40+ | `.deb`, `.rpm`, `.AppImage` |
+
+Die Pakete sind **nicht mit einem Entwicklerzertifikat signiert**:
+
+- **macOS:** Der erste Start muss bestätigt werden: Rechtsklick auf die App → _Öffnen_ oder Systemeinstellungen → Datenschutz & Sicherheit → _Dennoch öffnen_. Meldet macOS, die App sei „beschädigt“, entfernt dieser Befehl die Markierung, die der Download gesetzt hat: `xattr -dr com.apple.quarantine "/Applications/Screenshot Commander.app"`.
+- **Windows:** SmartScreen warnt: _Weitere Informationen_ → _Trotzdem ausführen_.
+
+Bei der ersten Aufnahme fragt macOS nach „Bildschirmaufnahme“; nach einem Update der App muss die Berechtigung neu erteilt werden (siehe [Bekannte Einschränkungen](#bekannte-einschränkungen)).
+
 ## Entwicklung
 
 Voraussetzungen: Node.js 22 oder neuer, Rust 1.92 oder neuer, dazu die [Tauri-Voraussetzungen](https://tauri.app/start/prerequisites/) der jeweiligen Plattform.
