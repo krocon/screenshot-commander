@@ -1,4 +1,4 @@
-# Werbeseite krocon.de/products/screenshotcommander
+# Werbeseite krocon.de/products/screenshot-commander
 
 Eine statische Seite: `index.html` mit CSS inline, **ohne Webfonts, ohne Tracker, ohne Cookies, ohne Anfragen an
 fremde Server**, hell/dunkel nach System. Die Seite ist vollständiges englisches HTML und funktioniert ohne
@@ -10,12 +10,12 @@ Griffe und Knöpfe und die vier Tinten der Werkzeugleiste (`#F04438`, `#16A34A`,
 ## Hochladen
 
 ```
-/products/screenshotcommander/index.html
-/products/screenshotcommander/i18n.js
-/products/screenshotcommander/motion.js
-/products/screenshotcommander/favicon.png
-/products/screenshotcommander/img/*.png        (6 Bilder, zusammen ~0,7 MB)
-/products/screenshotcommander/img/stage/*.png  (6 Ebenen der Demo, zusammen ~0,2 MB)
+/products/screenshot-commander/index.html
+/products/screenshot-commander/i18n.js
+/products/screenshot-commander/motion.js
+/products/screenshot-commander/favicon.png
+/products/screenshot-commander/img/*.png        (6 Bilder, zusammen ~0,7 MB)
+/products/screenshot-commander/img/stage/*.png  (6 Ebenen der Demo, zusammen ~0,2 MB)
 ```
 
 Kein Build-Schritt. Alle Verweise innerhalb der Seite sind relativ.
@@ -81,6 +81,6 @@ Kein Build-Schritt. Alle Verweise innerhalb der Seite sind relativ.
   Nummer dort in allen sechs Sprachen und im HTML anpassen (`docs/release.md`, Checkliste).
 - **Lizenz:** Das Repository hat noch keine Lizenzdatei, deshalb nennt die Seite keine. Nach der Entscheidung
   ergänzen (FAQ, Fußzeile).
-- **Open Graph:** `og:url`/`og:image` zeigen auf `https://krocon.de/products/screenshotcommander/` – bei anderem
+- **Open Graph:** `og:url`/`og:image` zeigen auf `https://krocon.de/products/screenshot-commander/` – bei anderem
   Ort anpassen.
 - **Datenschutz:** keine Cookies, kein Tracking; Impressum und Datenschutz über den Link auf `https://krocon.de`.

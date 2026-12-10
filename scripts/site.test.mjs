@@ -155,7 +155,7 @@ test('the page loads nothing from other servers', () => {
   }
   assert.ok(!/localStorage|sessionStorage|indexedDB/.test(motion), 'motion.js stores nothing');
   const preview =
-    /<meta property="og:image" content="https:\/\/krocon\.de\/products\/screenshotcommander\/(img\/[\w.-]+)">/.exec(
+    /<meta property="og:image" content="https:\/\/krocon\.de\/products\/screenshot-commander\/(img\/[\w.-]+)">/.exec(
       html,
     );
   assert.ok(preview && existsSync(path.join(SITE, preview[1])), 'the preview picture exists');

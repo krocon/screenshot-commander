@@ -185,4 +185,4 @@ site/                la página promocional estática (seis idiomas)
 
 ## Página promocional
 
-`site/` contiene la página estática de `https://krocon.de/products/screenshotcommander/` en seis idiomas. No tiene paso de compilación; consulta [site/README.md](site/README.md).
+`site/` contiene la página estática de `https://krocon.de/products/screenshot-commander/` en seis idiomas. No tiene paso de compilación; consulta [site/README.md](site/README.md).

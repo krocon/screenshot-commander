@@ -185,4 +185,4 @@ site/                statyczna strona promocyjna (sześć języków)
 
 ## Strona promocyjna
 
-`site/` zawiera statyczną stronę dla `https://krocon.de/products/screenshotcommander/` w sześciu językach. Nie wymaga kroku budowania; zob. [site/README.md](site/README.md).
+`site/` zawiera statyczną stronę dla `https://krocon.de/products/screenshot-commander/` w sześciu językach. Nie wymaga kroku budowania; zob. [site/README.md](site/README.md).

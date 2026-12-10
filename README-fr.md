@@ -185,4 +185,4 @@ site/                la page de présentation statique (six langues)
 
 ## Page de présentation
 
-`site/` contient la page statique destinée à `https://krocon.de/products/screenshotcommander/`, en six langues. Elle ne nécessite aucune étape de build ; voir [site/README.md](site/README.md).
+`site/` contient la page statique destinée à `https://krocon.de/products/screenshot-commander/`, en six langues. Elle ne nécessite aucune étape de build ; voir [site/README.md](site/README.md).

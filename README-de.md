@@ -185,4 +185,4 @@ site/                die statische Werbeseite (sechs Sprachen)
 
 ## Werbeseite
 
-`site/` enthält die statische Seite für `https://krocon.de/products/screenshotcommander/` in sechs Sprachen. Sie braucht keinen Build-Schritt; siehe [site/README.md](site/README.md).
+`site/` enthält die statische Seite für `https://krocon.de/products/screenshot-commander/` in sechs Sprachen. Sie braucht keinen Build-Schritt; siehe [site/README.md](site/README.md).

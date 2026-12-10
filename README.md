@@ -185,4 +185,4 @@ site/                the static promo page (six languages)
 
 ## Promo page
 
-`site/` contains the static page for `https://krocon.de/products/screenshotcommander/` in six languages. It has no build step; see [site/README.md](site/README.md).
+`site/` contains the static page for `https://krocon.de/products/screenshot-commander/` in six languages. It has no build step; see [site/README.md](site/README.md).

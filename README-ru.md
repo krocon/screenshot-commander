@@ -185,4 +185,4 @@ site/                статическая промо-страница (шес�
 
 ## Промо-страница
 
-В `site/` лежит статическая страница для `https://krocon.de/products/screenshotcommander/` на шести языках. Шага сборки у неё нет; см. [site/README.md](site/README.md).
+В `site/` лежит статическая страница для `https://krocon.de/products/screenshot-commander/` на шести языках. Шага сборки у неё нет; см. [site/README.md](site/README.md).
