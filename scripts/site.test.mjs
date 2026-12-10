@@ -13,9 +13,15 @@ const SITE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'site
 const LANGUAGES = ['en', 'de', 'fr', 'es', 'pl', 'ru'];
 const ALLOWED_TAGS = new Set(['b', 'i', 'code', 'kbd', 'a', 'mark']);
 
-const html = readFileSync(path.join(SITE, 'index.html'), 'utf8');
-const script = readFileSync(path.join(SITE, 'i18n.js'), 'utf8');
-const motion = readFileSync(path.join(SITE, 'motion.js'), 'utf8');
+/**
+ * A text file of the page. On Windows, Git may check the files out with
+ * CRLF line ends; the checks below are written for LF.
+ */
+const read = (name) => readFileSync(path.join(SITE, name), 'utf8').replace(/\r\n/g, '\n');
+
+const html = read('index.html');
+const script = read('i18n.js');
+const motion = read('motion.js');
 
 /** Attributes of every `<tag …>` in the page. */
 function tags(name) {
