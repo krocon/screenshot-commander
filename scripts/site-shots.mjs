@@ -8,7 +8,9 @@
  * pictures are the same on every machine and show nobody's desktop.
  *
  *   npm start                 (in another terminal)
- *   npm run site:shots
+ *   npm run site:shots                  all pictures
+ *   npm run site:shots -- stage         only one set: editor, freehand, select, stage
+ *   npm run site:shots -- stage --marks also print the geometry of the hero demo
  *
  * Environment: CHROME_PATH (Chrome or Chromium binary), SITE_SHOTS_URL
  * (default http://localhost:4200).
@@ -197,12 +199,26 @@ async function openPage(browser) {
       await evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
       await sleep(250);
     },
-    async capture(name) {
+    /** The whole window, or only `clip` (CSS pixels: x, y, width, height). */
+    async capture(name, clip) {
       await sleep(150);
-      const { data } = await send('Page.captureScreenshot', { format: 'png' });
+      const { data } = await send('Page.captureScreenshot', {
+        format: 'png',
+        ...(clip ? { clip: { ...clip, scale: 1 } } : {}),
+      });
       const file = path.join(OUT, `${name}.png`);
+      await mkdir(path.dirname(file), { recursive: true });
       await writeFile(file, Buffer.from(data, 'base64'));
       console.log(`  ${path.relative(process.cwd(), file)}`);
+    },
+    evaluate,
+    /** Waits until the page shows an element. */
+    async waitFor(selector) {
+      for (let attempt = 0; attempt < 50; attempt++) {
+        if (await evaluate(`!!document.querySelector(${JSON.stringify(selector)})`)) return;
+        await sleep(100);
+      }
+      throw new Error(`The page never showed ${selector}`);
     },
   };
   return page;
@@ -296,7 +312,97 @@ async function selectionShot(page) {
   await page.release(end);
 }
 
+/**
+ * The layers of the animated demo at the top of the page: the empty editor,
+ * the toolbar in every state the demo passes through, and the toast. The
+ * marks themselves are drawn by the page as SVG; `--marks` prints the
+ * geometry the app produces for them, to keep both in step.
+ */
+async function stageShots(page) {
+  const bar = { x: 0, y: 0, width: WIDTH, height: TOOLBAR };
+  await page.goto('?lang=en', 'svg.layer');
+  await page.capture('stage/editor');
+
+  await page.key('h');
+  await page.capture('stage/bar-highlight', bar);
+  await page.drag(stroke(at(220, 158), at(482, 186)));
+
+  await page.key('a');
+  await page.capture('stage/bar-arrow', bar);
+  await page.drag(stroke(at(606, 170), at(566, 106)));
+
+  await page.key('t');
+  await page.capture('stage/bar-text', bar);
+  await page.click(at(480, 224));
+  await page.type('Fix this first');
+  await page.key('Escape');
+  await page.key('Escape');
+
+  await page.key('p');
+  await page.digit(2);
+  await page.capture('stage/bar-pen', bar);
+  await page.drag(ellipse(at(326, 331), 140, 20));
+
+  const marks = await page.evaluate(`(() => {
+    const rect = (element) => {
+      const box = element.getBoundingClientRect();
+      return [box.x, box.y, box.width, box.height].map((value) => Math.round(value * 10) / 10);
+    };
+    const layer = document.querySelector('svg.layer');
+    return {
+      layer: { viewBox: layer.getAttribute('viewBox'), rect: rect(layer) },
+      buttons: Object.fromEntries(
+        [...document.querySelectorAll('app-editor-toolbar button')].map((button) => [
+          button.getAttribute('aria-label'),
+          rect(button),
+        ]),
+      ),
+      svg: layer.innerHTML
+        .replace(/<!--[^>]*-->/g, '')
+        .replace(/ _ng[\\w-]+=""/g, '')
+        .replace(/ (class|style|data-[\\w-]+|pointer-events)="[^"]*"/g, ''),
+    };
+  })()`);
+
+  await page.clickElement('button.copy');
+  await page.waitFor('.toast');
+  const toast = await page.evaluate(`(() => {
+    const box = document.querySelector('.toast').getBoundingClientRect();
+    return { x: box.x, y: box.y, width: box.width, height: box.height };
+  })()`);
+  // Some of the surrounding canvas goes along, so the shadow is complete.
+  const margin = 20;
+  const top = Math.floor(toast.y) - margin;
+  const clip = {
+    x: Math.floor(toast.x) - margin,
+    y: top,
+    width: Math.ceil(toast.width) + 2 * margin,
+    // Never beyond the window: Chrome would pad the picture with white.
+    height: Math.min(Math.ceil(toast.height) + 2 * margin, HEIGHT - top),
+  };
+  await sleep(300);
+  await page.capture('stage/toast', clip);
+
+  if (process.argv.includes('--marks')) {
+    console.log(JSON.stringify({ ...marks, toast: clip }, null, 2));
+  }
+}
+
+const SETS = {
+  editor: editorShots,
+  freehand: freehandShot,
+  select: selectionShot,
+  stage: stageShots,
+};
+
 async function main() {
+  const wanted = process.argv.slice(2).filter((argument) => !argument.startsWith('--'));
+  for (const name of wanted) {
+    if (!(name in SETS)) {
+      throw new Error(`Unknown set "${name}". Sets: ${Object.keys(SETS).join(', ')}`);
+    }
+  }
+  const sets = wanted.length > 0 ? wanted : Object.keys(SETS);
   await mkdir(OUT, { recursive: true });
   const chrome = await launchChrome();
   try {
@@ -306,9 +412,9 @@ async function main() {
       permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'],
     });
     console.log(`Pictures of ${BASE} at ${WIDTH * SCALE} × ${HEIGHT * SCALE} px:`);
-    await editorShots(await openPage(browser));
-    await freehandShot(await openPage(browser));
-    await selectionShot(await openPage(browser));
+    for (const name of sets) {
+      await SETS[name](await openPage(browser));
+    }
     browser.close();
   } finally {
     await chrome.close();

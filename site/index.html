@@ -1,9 +1,10 @@
 <!doctype html>
 <!--
   Screenshot Commander – single page for https://krocon.de/products/screenshotcommander/
-  Static English HTML base: CSS inline, works without JavaScript, one small local i18n.js for 6-language switching,
-  no web fonts, no trackers, no external requests. Light and dark follow the system.
-  favicon.png = app icon. Pictures: img/<name>.png next to this file (see site/README.md).
+  Static English HTML base: CSS inline, works without JavaScript. Two small local scripts: i18n.js switches between
+  six languages, motion.js plays the demo at the top and the scroll effects. No web fonts, no trackers, no external
+  requests. Light and dark follow the system; all movement respects "reduce motion".
+  favicon.png = app icon. Pictures: img/<name>.png, the layers of the demo in img/stage/ (see site/README.md).
   IMG_BASE: img/
 -->
 <html lang="en">
@@ -25,6 +26,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" type="image/png" href="favicon.png">
     <script src="i18n.js" defer></script>
+    <script src="motion.js" defer></script>
     <style>
       :root {
         /* The app's own colours: a cool drafting-table grey, the blue of its
@@ -47,6 +49,10 @@
         --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace;
         --measure: 64ch;
         --gutter: clamp(16px, 4vw, 40px);
+        --bar: 60px;
+        /* Two curves for everything that moves: a quick settle and a small overshoot. */
+        --settle: cubic-bezier(0.2, 0.7, 0.1, 1);
+        --pop: cubic-bezier(0.3, 1.5, 0.5, 1);
       }
       @media (prefers-color-scheme: dark) {
         :root {
@@ -64,7 +70,7 @@
       }
 
       *, *::before, *::after { box-sizing: border-box; }
-      html { scroll-behavior: smooth; }
+      html { scroll-behavior: smooth; scroll-padding-top: calc(var(--bar) + 16px); interpolate-size: allow-keywords; }
       body {
         margin: 0;
         background: var(--bg);
@@ -79,53 +85,157 @@
       h1, h2, h3 { line-height: 1.2; margin: 0; text-wrap: balance; }
       p { margin: 0; }
       .wrap { width: min(1120px, 100% - 2 * var(--gutter)); margin-inline: auto; }
+      .wrap.wide { width: min(1320px, 100% - 2 * var(--gutter)); }
       .sr-only {
         position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
         overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
       }
       .skip {
-        position: absolute; left: var(--gutter); top: -100px; z-index: 10;
+        position: absolute; left: var(--gutter); top: -100px; z-index: 30;
         padding: 8px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink);
       }
       .skip:focus { top: 10px; }
 
       kbd, code { font-family: var(--mono); font-size: 0.86em; }
+      /* A key cap with a little depth; it goes down when its row or step is under the pointer. */
       kbd {
-        display: inline-block; padding: 0.05em 0.5em; border: 1px solid var(--line); border-bottom-width: 2px;
-        border-radius: 6px; background: var(--surface); white-space: nowrap;
+        display: inline-block; padding: 0.05em 0.5em; border: 1px solid var(--line); border-radius: 6px;
+        background: var(--surface); box-shadow: 0 2px 0 var(--line); white-space: nowrap;
+        transition: transform 0.12s var(--settle), box-shadow 0.12s var(--settle);
       }
+      tbody tr:hover kbd, .steps li:hover kbd, dl.keys:hover kbd { transform: translateY(2px); box-shadow: 0 0 0 var(--line); }
       code { padding: 0.1em 0.35em; border-radius: 5px; background: var(--bg-2); }
-      /* The one flourish: text marked the way the app's highlighter marks it. */
+      /* Text marked the way the app's highlighter marks it. The colour is a
+         picture, so that it can be drawn in from the left. */
       mark {
-        padding: 0 0.14em; margin: 0 -0.06em; border-radius: 0.14em; background: var(--marker); color: inherit;
+        padding: 0 0.14em; margin: 0 -0.06em; border-radius: 0.14em; color: inherit;
+        background: linear-gradient(var(--marker), var(--marker)) no-repeat 0 50% / 100% 100%;
         -webkit-box-decoration-break: clone; box-decoration-break: clone;
       }
 
-      /* ----- top bar ----- */
-      .top-bar { display: flex; align-items: center; gap: 14px 22px; flex-wrap: wrap; padding: 18px 0; }
-      .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font-weight: 650; text-decoration: none; color: inherit; }
-      .brand img { width: 36px; height: 36px; }
-      .top-bar nav { display: flex; gap: 18px; flex-wrap: wrap; }
-      .top-bar nav a { color: var(--muted); text-decoration: none; }
-      .top-bar nav a:hover { color: var(--text); text-decoration: underline; }
+      /* ----- top bar: stays in view, marks the section you are reading ----- */
+      .site-bar {
+        position: sticky; top: 0; z-index: 20; border-bottom: 1px solid transparent;
+        background: color-mix(in srgb, var(--bg) 84%, transparent);
+        -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
+        transition: border-color 0.25s, box-shadow 0.25s;
+      }
+      .site-bar.is-stuck { border-bottom-color: var(--line); box-shadow: 0 6px 24px rgb(20 30 50 / 8%); }
+      .bar-row { display: flex; align-items: center; gap: 10px 20px; min-height: var(--bar); }
+      .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font-weight: 650; text-decoration: none; color: inherit; white-space: nowrap; }
+      .brand img { width: 34px; height: 34px; transition: transform 0.4s var(--pop); }
+      .brand:hover img { transform: rotate(-8deg) scale(1.08); }
+      .site-bar nav { position: relative; display: flex; }
+      .site-bar nav a {
+        position: relative; z-index: 1; padding: 6px 11px; border-radius: 8px;
+        color: var(--muted); text-decoration: none; transition: color 0.2s;
+      }
+      .site-bar nav a:hover, .site-bar nav a[aria-current] { color: var(--text); }
+      /* One highlighter stroke that slides to the link of the current section. */
+      .nav-marker {
+        position: absolute; left: 0; top: 0; height: 0.7em; width: 0; border-radius: 3px; background: var(--marker);
+        opacity: 0; pointer-events: none;
+        transition: transform 0.45s var(--settle), width 0.45s var(--settle), opacity 0.25s;
+      }
       .lang-select {
         height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px;
         background: var(--surface); color: var(--text); font: inherit; font-size: 15px;
       }
+      /* How far you have read, as a yellow line along the bar. */
+      .site-bar::after {
+        content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 3px;
+        background: var(--yellow); transform: scaleX(0); transform-origin: 0 50%;
+      }
+      @media (max-width: 760px) { .site-bar nav { display: none; } }
+      @media (max-width: 420px) { .site-bar .brand { font-size: 0.92em; } }
 
       /* ----- hero ----- */
-      .hero { padding-bottom: clamp(36px, 6vw, 72px); }
-      .hero h1 { max-width: 17ch; margin-top: clamp(20px, 5vw, 56px); font-size: clamp(2.1rem, 6vw, 3.6rem); letter-spacing: -0.02em; }
-      .pitch { max-width: var(--measure); margin-top: 22px; font-size: 1.14em; color: var(--muted); }
+      .hero { position: relative; padding: clamp(28px, 4vw, 60px) 0 clamp(40px, 6vw, 80px); }
+      /* The dots of a drafting table, fading out towards the edges. */
+      .hero::before {
+        content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+        background: radial-gradient(circle, var(--line) 1.1px, transparent 1.6px) 0 0 / 22px 22px;
+        -webkit-mask-image: radial-gradient(ellipse 70% 80% at 68% 34%, #000 10%, transparent 75%);
+        mask-image: radial-gradient(ellipse 70% 80% at 68% 34%, #000 10%, transparent 75%);
+      }
+      .hero-grid { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 16fr); gap: clamp(28px, 4vw, 60px); align-items: center; }
+      /* The headline follows the width of its column, so long words in other languages still fit. */
+      .hero-copy { container-type: inline-size; }
+      .hero h1 { font-size: clamp(2.1rem, 1.1rem + 2.7vw, 3.25rem); line-height: 1.08; letter-spacing: -0.025em; }
+      @supports (font-size: 1cqi) { .hero h1 { font-size: clamp(2.1rem, 10cqi, 3.25rem); } }
+      .pitch { max-width: 46ch; margin-top: 22px; font-size: 1.1em; color: var(--muted); }
       .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
       .btn {
         display: inline-flex; align-items: center; min-height: 46px; padding: 0 22px; border-radius: 10px;
         font-weight: 600; text-decoration: none; border: 1px solid transparent;
+        transition: transform 0.2s var(--settle), box-shadow 0.2s var(--settle), filter 0.2s;
       }
       .btn-primary { background: var(--accent); color: var(--accent-ink); }
       .btn-secondary { border-color: var(--line); background: var(--surface); color: var(--text); }
-      .btn:hover { filter: brightness(1.08); }
-      .note { max-width: var(--measure); margin-top: 16px; font-size: 0.9em; color: var(--muted); }
+      .btn:hover { transform: translateY(-2px); filter: brightness(1.06); box-shadow: 0 10px 22px rgb(20 30 50 / 14%); }
+      .btn-primary:hover { box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 34%, transparent); }
+      .btn:active { transform: translateY(0) scale(0.98); box-shadow: none; }
+      .note { max-width: 46ch; margin-top: 16px; font-size: 0.9em; color: var(--muted); }
+      @media (max-width: 1040px) {
+        .hero-grid { grid-template-columns: 1fr; }
+        .hero h1 { max-width: 17ch; }
+        .pitch, .note { max-width: var(--measure); }
+      }
+
+      /* ----- the demo: a screen on which the whole flow is played ----- */
+      .screen {
+        margin: 0; padding: 7px; border-radius: 16px; background: #15171c;
+        box-shadow: var(--shadow), inset 0 0 0 1px rgb(255 255 255 / 7%);
+      }
+      .stage { aspect-ratio: 10 / 7; overflow: hidden; border-radius: 10px; background: #d3d7df; }
+      .stage svg { display: block; width: 100%; height: 100%; }
+      .d-key rect { fill: rgb(18 22 30 / 86%); stroke: rgb(255 255 255 / 32%); stroke-width: 2; }
+      .d-key.is-down rect { fill: #1d63dc; }
+      .d-key text { fill: #fff; font: 600 44px var(--sans); text-anchor: middle; }
+      .d-size { fill: #fff; font: 600 30px var(--sans); font-variant-numeric: tabular-nums; }
+
+      /* The four steps really are a sequence, hence the numbers. With the
+         script they also are the controls of the demo: a bar fills while a
+         step plays, and a click plays the demo from that step. */
+      .rail { margin-top: clamp(30px, 4vw, 52px); }
+      .rail-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 42px; }
+      .rail-head h2 { font-size: 1.3rem; letter-spacing: 0; }
+      .demo-btn {
+        display: grid; place-items: center; flex: none; width: 42px; height: 42px; padding: 0; border-radius: 50%;
+        border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer;
+        transition: transform 0.2s var(--pop), border-color 0.2s;
+      }
+      .demo-btn[hidden] { display: none; }
+      .demo-btn:hover { transform: scale(1.1); border-color: var(--muted); }
+      .demo-btn:active { transform: scale(0.94); }
+      .demo-btn svg { width: 18px; height: 18px; fill: currentColor; }
+      .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 30px; margin: 14px 0 0; padding: 0; list-style: none; counter-reset: step; }
+      .steps li { position: relative; counter-increment: step; padding-top: 20px; --ink: var(--black); transition: opacity 0.3s; }
+      .steps li::before, .steps li::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 2px; }
+      .steps li::before { background: var(--line); }
+      .steps li::after { background: var(--ink); transform: scaleX(var(--p, 1)); transform-origin: 0 50%; }
+      .steps li:nth-child(1) { --ink: var(--red); }
+      .steps li:nth-child(2) { --ink: var(--green); }
+      .steps li:nth-child(3) { --ink: var(--yellow); }
+      .steps li:nth-child(4) { --ink: var(--text); }
+      .steps h3 { display: flex; align-items: center; gap: 10px; font-size: 1.06em; }
+      .steps h3::before {
+        content: counter(step); display: grid; place-items: center; flex: none; width: 28px; height: 28px;
+        border-radius: 8px; background: var(--ink); color: #fff; font-size: 0.88em; font-weight: 700;
+        transition: transform 0.4s var(--pop);
+      }
+      .steps li:nth-child(3) h3::before { color: var(--black); }
+      .steps li:nth-child(4) h3::before { color: var(--bg); }
+      .steps button { all: unset; cursor: pointer; }
+      .steps button:disabled { cursor: default; }
+      .steps button::after { content: ''; position: absolute; inset: 0; }
+      .steps button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+      .steps p { margin-top: 8px; font-size: 0.92em; color: var(--muted); }
+      html.motion .steps li { opacity: 0.5; }
+      html.motion .steps li.is-active, html.motion .steps li.is-done, html.motion .steps li:hover, html.motion .steps li:focus-within { opacity: 1; }
+      .steps li.is-active h3::before { transform: scale(1.14); }
+      @media (max-width: 900px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 500px) { .steps { grid-template-columns: 1fr; } }
 
       /* ----- pictures ----- */
       .shot {
@@ -141,28 +251,31 @@
           radial-gradient(circle at 58px 15px, #28c840 5.5px, transparent 6.5px),
           var(--bg-2);
       }
-      .hero-shot { margin-top: clamp(32px, 6vw, 60px); }
+      .shot .view { position: relative; overflow: hidden; }
+      /* A picture comes into view the way the app takes one: dimmed first,
+         then a frame is dragged over it. The script adds .cap and sizes it. */
+      .cap {
+        position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none;
+        box-shadow: 0 0 0 200vmax rgb(12 16 26 / 56%); transition: opacity 0.5s 0.2s;
+      }
+      .cap.is-on { outline: 2px solid #fff; outline-offset: -2px; }
+      .cap.is-done { opacity: 0; }
+      .cap-size {
+        position: absolute; left: 10px; bottom: 10px; padding: 3px 9px; border-radius: 7px; white-space: nowrap;
+        background: #26282d; color: #fff; font: 600 13px/1.4 var(--sans); font-variant-numeric: tabular-nums;
+      }
 
       /* ----- sections ----- */
       section { padding: clamp(44px, 7vw, 88px) 0; }
       section + section { border-top: 1px solid var(--line); }
       h2 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); letter-spacing: -0.01em; }
-      .section-lead { max-width: var(--measure); margin-top: 10px; color: var(--muted); }
-
-      /* The four steps really are a sequence, hence the numbers. */
-      .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin: 32px 0 0; padding: 0; list-style: none; counter-reset: step; }
-      .steps li { counter-increment: step; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-      .steps li::before {
-        content: counter(step); display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 14px;
-        border-radius: 9px; background: var(--ink, var(--black)); color: #fff; font-weight: 700;
+      /* Section headings are underlined with a short highlighter stroke. */
+      h2.stroke::after {
+        content: ''; display: block; width: 68px; height: 9px; margin-top: 12px; border-radius: 3px;
+        background: var(--yellow); transform-origin: 0 50%; transition: transform 0.7s var(--settle) 0.15s;
       }
-      .steps li:nth-child(1) { --ink: var(--red); }
-      .steps li:nth-child(2) { --ink: var(--green); }
-      .steps li:nth-child(3)::before { color: var(--black); }
-      .steps li:nth-child(3) { --ink: var(--yellow); }
-      .steps li:nth-child(4) { --ink: var(--black); }
-      .steps h3 { font-size: 1.08em; }
-      .steps p { margin-top: 6px; font-size: 0.94em; color: var(--muted); }
+      html.anim h2.stroke:not(.is-in)::after { transform: scaleX(0); }
+      .section-lead { max-width: var(--measure); margin-top: 14px; color: var(--muted); }
 
       .feature { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(22px, 4vw, 52px); align-items: center; margin-top: clamp(40px, 6vw, 72px); }
       .feature.flip > .copy { order: 2; }
@@ -177,14 +290,21 @@
         .feature.flip > .copy { order: 0; }
       }
 
-      .more { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px 40px; max-width: none; margin: 26px 0 0; padding: 0; list-style: none; }
-      .more li { padding-left: 18px; border-left: 3px solid var(--yellow); color: var(--muted); }
+      .more { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px 40px; max-width: none; margin: 30px 0 0; padding: 0; list-style: none; }
+      .more li { position: relative; padding-left: 20px; color: var(--muted); }
+      .more li::before {
+        content: ''; position: absolute; left: 0; top: 0.25em; bottom: 0.25em; width: 4px; border-radius: 2px;
+        background: var(--yellow); transform-origin: 50% 0; transition: transform 0.6s var(--settle) var(--d, 0s);
+      }
+      html.anim .more li:not(.is-in)::before { transform: scaleY(0); }
       .more b { color: var(--text); }
 
       .table-wrap { margin-top: 26px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
       table { width: 100%; border-collapse: collapse; font-size: 0.94em; }
       th, td { padding: 11px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
       thead th { font-size: 0.86em; font-weight: 600; color: var(--muted); background: var(--bg-2); }
+      tbody tr { transition: background-color 0.15s; }
+      tbody tr:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
       tbody tr:last-child > * { border-bottom: 0; }
       tbody th { font-weight: 600; white-space: nowrap; }
       .status { white-space: nowrap; }
@@ -193,8 +313,19 @@
       .status.untested::before { background: var(--yellow); }
 
       details { max-width: 78ch; border-bottom: 1px solid var(--line); }
-      details:first-of-type { margin-top: 20px; border-top: 1px solid var(--line); }
-      summary { padding: 15px 0; font-weight: 600; cursor: pointer; }
+      details:first-of-type { margin-top: 24px; border-top: 1px solid var(--line); }
+      summary { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 15px 0; font-weight: 600; cursor: pointer; list-style: none; }
+      summary::-webkit-details-marker { display: none; }
+      /* A plus that turns into a cross; the answer unfolds where the browser can animate that. */
+      summary::after {
+        content: ''; flex: none; width: 14px; height: 14px; transition: rotate 0.35s var(--settle);
+        background:
+          linear-gradient(currentColor, currentColor) 50% 50% / 100% 2px no-repeat,
+          linear-gradient(currentColor, currentColor) 50% 50% / 2px 100% no-repeat;
+      }
+      details[open] > summary::after { rotate: 45deg; }
+      details::details-content { block-size: 0; overflow: clip; transition: block-size 0.4s var(--settle), content-visibility 0.4s allow-discrete; }
+      details[open]::details-content { block-size: auto; }
       details p { padding: 0 0 18px; color: var(--muted); }
 
       footer { padding: 34px 0 54px; border-top: 1px solid var(--line); font-size: 0.92em; }
@@ -202,61 +333,242 @@
       footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
       footer .fine { max-width: 86ch; margin-top: 16px; font-size: 0.9em; color: var(--muted); }
 
-      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+      /* Things that come into view once (the script adds .reveal and .is-in). */
+      html.anim .reveal { opacity: 0; transform: translateY(16px); }
+      html.anim .reveal.is-in {
+        opacity: 1; transform: none;
+        transition: opacity 0.7s var(--settle) var(--d, 0s), transform 0.7s var(--settle) var(--d, 0s);
+      }
+
+      .cap:not(.is-on) .cap-size { display: none; }
+      @media print {
+        html.anim .reveal { opacity: 1; transform: none; }
+        .cap { display: none; }
+      }
+
+      /* ----- movement that needs no script ----- */
+      @media (prefers-reduced-motion: no-preference) {
+        /* The opening: the text rises, the screen follows, the marker draws its stroke. */
+        .hero h1, .hero .pitch, .hero .actions, .hero .note, .rail { animation: rise 0.8s var(--settle) both; }
+        .hero .pitch { animation-delay: 0.08s; }
+        .hero .actions { animation-delay: 0.16s; }
+        .hero .note { animation-delay: 0.24s; }
+        .rail { animation-delay: 0.34s; }
+        .screen { animation: screen-in 0.9s var(--settle) 0.12s both; }
+        .hero h1 mark { animation: swipe 0.7s var(--settle) 0.6s both; }
+        html.settled .hero h1 mark { animation-delay: 0.1s; }
+        @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+        @keyframes screen-in { from { opacity: 0; transform: translateY(26px) scale(0.98); } }
+        @keyframes swipe { from { background-size: 0% 100%; } }
+
+        @supports (animation-timeline: scroll()) {
+          .site-bar::after { animation: read linear both; animation-timeline: scroll(root block); }
+          @keyframes read { to { transform: scaleX(1); } }
+        }
+        /* Switching the language cross-fades the page. */
+        ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.3s; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+      }
     </style>
   </head>
   <body>
     <a class="skip" href="#features" data-i18n="skip">Skip to the features</a>
 
-    <header class="hero">
-      <div class="wrap">
-        <div class="top-bar">
-          <a class="brand" href="#top" id="top"><img src="favicon.png" alt="" width="128" height="128"> Screenshot Commander</a>
-          <nav aria-label="Sections" data-i18n-aria="nav.ariaLabel">
-            <a href="#features" data-i18n="nav.features">Features</a>
-            <a href="#keys" data-i18n="nav.keys">Keys</a>
-            <a href="#platforms" data-i18n="nav.platforms">Platforms</a>
-            <a href="#faq" data-i18n="nav.faq">Questions</a>
-          </nav>
-          <label class="sr-only" for="site-lang-select" data-i18n="lang.label">Language</label>
-          <select id="site-lang-select" class="lang-select" name="lang">
-            <option value="en" lang="en">English</option>
-            <option value="de" lang="de">Deutsch</option>
-            <option value="fr" lang="fr">Français</option>
-            <option value="es" lang="es">Español</option>
-            <option value="pl" lang="pl">Polski</option>
-            <option value="ru" lang="ru">Русский</option>
-          </select>
-        </div>
-
-        <h1 data-i18n="hero.h1">Take a screenshot, <mark>mark what matters</mark>, paste it.</h1>
-        <p class="pitch" data-i18n="hero.pitch">Screenshot Commander is a small helper for macOS, Windows and Linux: one shortcut, drag over an area, add an arrow, a note, a highlight or a freehand line – and the picture is on your clipboard as PNG, ready for an AI chat, a ticket or a mail.</p>
-        <div class="actions">
-          <a class="btn btn-primary" href="https://github.com/krocon/screenshot-commander/releases" data-i18n="hero.ctaReleases">Releases on GitHub</a>
-          <a class="btn btn-secondary" href="https://github.com/krocon/screenshot-commander" data-i18n="hero.ctaSource">Source on GitHub</a>
-        </div>
-        <p class="note" data-i18n="hero.note">Version 0.1. macOS is tested; the Windows and Linux builds have not been run on real machines yet. No installers are published so far – <a href="https://github.com/krocon/screenshot-commander#development">build it from source</a>.</p>
-
-        <figure class="shot window hero-shot"><img src="img/main.png" width="2000" height="1400" fetchpriority="high" alt="The Screenshot Commander editor with a screenshot of a task list: one line highlighted in yellow, a red arrow pointing at a button, the note “Fix this first” in red and a green freehand circle around a command" data-i18n-alt="hero.imgAlt"></figure>
+    <header class="site-bar" id="top">
+      <div class="wrap wide bar-row">
+        <a class="brand" href="#top"><img src="favicon.png" alt="" width="128" height="128"> Screenshot Commander</a>
+        <nav aria-label="Sections" data-i18n-aria="nav.ariaLabel">
+          <a href="#features" data-i18n="nav.features">Features</a>
+          <a href="#keys" data-i18n="nav.keys">Keys</a>
+          <a href="#platforms" data-i18n="nav.platforms">Platforms</a>
+          <a href="#faq" data-i18n="nav.faq">Questions</a>
+        </nav>
+        <label class="sr-only" for="site-lang-select" data-i18n="lang.label">Language</label>
+        <select id="site-lang-select" class="lang-select" name="lang">
+          <option value="en" lang="en">English</option>
+          <option value="de" lang="de">Deutsch</option>
+          <option value="fr" lang="fr">Français</option>
+          <option value="es" lang="es">Español</option>
+          <option value="pl" lang="pl">Polski</option>
+          <option value="ru" lang="ru">Русский</option>
+        </select>
       </div>
     </header>
 
     <main>
-      <section aria-labelledby="steps-title">
-        <div class="wrap">
-          <h2 id="steps-title" data-i18n="steps.title">Four steps, a few seconds</h2>
-          <ol class="steps">
-            <li><h3 data-i18n="steps.1.title">Press the shortcut</h3><p data-i18n="steps.1.body"><kbd>Ctrl+Shift+4</kbd> by default, <kbd>⌃⇧4</kbd> on the Mac. It works from any app, and you can change it.</p></li>
-            <li><h3 data-i18n="steps.2.title">Drag over an area</h3><p data-i18n="steps.2.body">The screen freezes and dims, the area you drag stays bright, its size in pixels right next to it.</p></li>
-            <li><h3 data-i18n="steps.3.title">Mark it up</h3><p data-i18n="steps.3.body">Arrow, text, highlighter or a freehand line – in red, green, yellow or black.</p></li>
-            <li><h3 data-i18n="steps.4.title">Copy and paste</h3><p data-i18n="steps.4.body">One click on Copy puts a real PNG on the clipboard. Paste it with <kbd>Ctrl+V</kbd> or <kbd>⌘V</kbd>.</p></li>
-          </ol>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="wrap wide">
+          <div class="hero-grid">
+            <div class="hero-copy">
+              <h1 id="hero-title" data-i18n="hero.h1">Take a screenshot, <mark>mark what matters</mark>, paste it.</h1>
+              <p class="pitch" data-i18n="hero.pitch">Screenshot Commander is a small helper for macOS, Windows and Linux: one shortcut, drag over an area, add an arrow, a note, a highlight or a freehand line – and the picture is on your clipboard as PNG, ready for an AI chat, a ticket or a mail.</p>
+              <div class="actions">
+                <a class="btn btn-primary" href="https://github.com/krocon/screenshot-commander/releases" data-i18n="hero.ctaReleases">Releases on GitHub</a>
+                <a class="btn btn-secondary" href="https://github.com/krocon/screenshot-commander" data-i18n="hero.ctaSource">Source on GitHub</a>
+              </div>
+              <p class="note" data-i18n="hero.note">Version 0.1. macOS is tested; the Windows and Linux builds have not been run on real machines yet. No installers are published so far – <a href="https://github.com/krocon/screenshot-commander#development">build it from source</a>.</p>
+            </div>
+
+            <!--
+              The demo. Everything is one drawing of 2000 × 1400 units, the size of the app pictures:
+              real pictures of the editor (img/stage/) with the marks, the pointer and the rest drawn on top.
+              As it stands here it shows the finished picture; motion.js plays the way there.
+              The marks have the geometry the app itself produces (see site/README.md).
+            -->
+            <figure class="screen">
+              <div class="stage" role="img" aria-label="The Screenshot Commander editor with a screenshot of a task list: one line highlighted in yellow, a red arrow pointing at a button, the note “Fix this first” in red and a green freehand circle around a command" data-i18n-aria="hero.imgAlt">
+                <svg viewBox="0 0 2000 1400" aria-hidden="true" focusable="false">
+                  <defs>
+                    <linearGradient id="d-wall" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#243f78"/>
+                      <stop offset="0.55" stop-color="#4b7bcd"/>
+                      <stop offset="1" stop-color="#a9c5ef"/>
+                    </linearGradient>
+                    <radialGradient id="d-glow">
+                      <stop offset="0" stop-color="#d4e3ff" stop-opacity="0.75"/>
+                      <stop offset="1" stop-color="#d4e3ff" stop-opacity="0"/>
+                    </radialGradient>
+                    <clipPath id="d-clip"><rect id="d-clip-rect" width="2000" height="1400"/></clipPath>
+                    <path id="d-pen-line" pathLength="1" d="M372 662Q374.85 656.29 379.1 653.48Q383.34 650.67 390.32 647.97Q397.3 645.26 406.88 642.71Q416.45 640.16 428.42 637.82Q440.39 635.48 454.51 633.4Q468.64 631.32 484.63 629.54Q500.62 627.76 518.15 626.32Q535.68 624.89 554.4 623.82Q573.11 622.76 592.63 622.09Q612.15 621.42 632.08 621.16Q652 620.9 671.92 621.06Q691.85 621.22 711.37 621.8Q730.89 622.37 749.6 623.36Q768.32 624.34 785.85 625.71Q803.38 627.09 819.37 628.82Q835.36 630.56 849.49 632.63Q863.61 634.69 875.58 637.05Q887.55 639.4 897.12 642Q906.7 644.59 913.68 647.38Q920.66 650.17 924.9 653.09Q929.15 656.01 930.58 659Q932 662 930.58 665.01Q929.15 668.02 924.9 670.98Q920.66 673.95 913.68 676.8Q906.7 679.66 897.12 682.34Q887.55 685.03 875.58 687.5Q863.61 689.96 849.49 692.15Q835.36 694.35 819.37 696.22Q803.38 698.09 785.85 699.6Q768.32 701.11 749.6 702.23Q730.89 703.35 711.37 704.06Q691.85 704.76 671.92 705.03Q652 705.3 632.08 705.13Q612.15 704.96 592.63 704.35Q573.11 703.74 554.4 702.7Q535.68 701.66 518.15 700.21Q500.62 698.76 484.63 696.93Q468.64 695.1 454.51 692.93Q440.39 690.75 428.42 688.27Q416.45 685.79 406.88 683.05Q397.3 680.32 390.32 677.39Q383.34 674.45 379.1 671.38Q374.85 668.3 373.42 665.15Q372 662 373.42 658.83Q374.85 655.67 379.1 652.55Q383.34 649.43 390.32 646.43L397.3 643.43"/>
+                  </defs>
+
+                  <!-- A desktop: wallpaper, menu bar, two windows in the back, and the title bar of the window that gets captured. -->
+                  <g id="d-desk">
+                    <rect width="2000" height="1400" fill="url(#d-wall)"/>
+                    <circle cx="1560" cy="250" r="780" fill="url(#d-glow)"/>
+                    <rect width="2000" height="50" fill="#fff" fill-opacity="0.26"/>
+                    <g fill="#fff" fill-opacity="0.88">
+                      <circle cx="42" cy="25" r="10"/>
+                      <rect x="76" y="18" width="104" height="14" rx="7"/>
+                      <rect x="206" y="18" width="52" height="14" rx="7"/>
+                      <rect x="284" y="18" width="60" height="14" rx="7"/>
+                      <rect x="370" y="18" width="70" height="14" rx="7"/>
+                      <rect x="1700" y="18" width="34" height="14" rx="7"/>
+                      <rect x="1760" y="18" width="34" height="14" rx="7"/>
+                      <rect x="1826" y="18" width="130" height="14" rx="7"/>
+                    </g>
+                    <g>
+                      <rect x="1180" y="130" width="700" height="560" rx="22" fill="#f3f5f8"/>
+                      <path d="M1180 186V152a22 22 0 0 1 22 -22H1858a22 22 0 0 1 22 22V186Z" fill="#dfe3ea"/>
+                      <g fill="#c2c8d2"><circle cx="1214" cy="158" r="9"/><circle cx="1242" cy="158" r="9"/><circle cx="1270" cy="158" r="9"/></g>
+                      <g fill="#d5dae2"><rect x="1700" y="226" width="140" height="16" rx="8"/><rect x="1700" y="266" width="100" height="16" rx="8"/><rect x="1700" y="306" width="120" height="16" rx="8"/></g>
+                    </g>
+                    <g>
+                      <rect x="110" y="830" width="560" height="450" rx="22" fill="#f3f5f8"/>
+                      <path d="M110 886V852a22 22 0 0 1 22 -22H648a22 22 0 0 1 22 22V886Z" fill="#dfe3ea"/>
+                      <g fill="#c2c8d2"><circle cx="144" cy="858" r="9"/><circle cx="172" cy="858" r="9"/><circle cx="200" cy="858" r="9"/></g>
+                      <g fill="#d5dae2"><rect x="150" y="1170" width="170" height="16" rx="8"/><rect x="150" y="1210" width="120" height="16" rx="8"/><rect x="150" y="930" width="150" height="16" rx="8"/><rect x="150" y="970" width="110" height="16" rx="8"/></g>
+                    </g>
+                    <rect x="330" y="300" width="1340" height="884" rx="46" fill="#0b1630" fill-opacity="0.1"/>
+                    <rect x="346" y="308" width="1308" height="852" rx="34" fill="#0b1630" fill-opacity="0.14"/>
+                    <path d="M360 372V338a22 22 0 0 1 22 -22H1618a22 22 0 0 1 22 22V372Z" fill="#e7eaef"/>
+                    <circle cx="396" cy="344" r="10" fill="#ff5f57"/>
+                    <circle cx="426" cy="344" r="10" fill="#febc2e"/>
+                    <circle cx="456" cy="344" r="10" fill="#28c840"/>
+                    <rect x="360" y="372" width="1280" height="760" fill="#fff"/>
+                  </g>
+
+                  <!-- The editor. Cut down to the screenshot inside it, it is the window on the desktop. -->
+                  <g clip-path="url(#d-clip)">
+                    <image href="img/stage/editor.png" width="2000" height="1400"/>
+                    <image id="d-bar-highlight" href="img/stage/bar-highlight.png" width="2000" height="104" opacity="0"/>
+                    <image id="d-bar-arrow" href="img/stage/bar-arrow.png" width="2000" height="104" opacity="0"/>
+                    <image id="d-bar-text" href="img/stage/bar-text.png" width="2000" height="104" opacity="0"/>
+                    <image id="d-bar-pen" href="img/stage/bar-pen.png" width="2000" height="104"/>
+                  </g>
+
+                  <!-- The marks, in the pixels of the screenshot. -->
+                  <g transform="translate(360 372)">
+                    <rect id="d-hl" x="440" y="316" width="524" height="56" rx="6" fill="#FACC15" fill-opacity="0.4"/>
+                    <g id="d-arrow">
+                      <path fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round" d="M1216.24 337.35L1158.5 244.97L1170.37 237.55L1132 212L1138.15 257.69L1150.02 250.27L1207.76 342.65A5 5 0 0 0 1216.24 337.35Z"/>
+                      <path fill="#F04438" d="M1216.24 337.35L1158.5 244.97L1170.37 237.55L1132 212L1138.15 257.69L1150.02 250.27L1207.76 342.65A5 5 0 0 0 1216.24 337.35Z"/>
+                    </g>
+                    <g id="d-pen" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                      <use href="#d-pen-line" stroke="#fff" stroke-width="16.8"/>
+                      <use href="#d-pen-line" stroke="#16A34A" stroke-width="12"/>
+                    </g>
+                    <g font-family="'Helvetica Neue', 'Segoe UI', Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="48" font-weight="700">
+                      <text id="d-text-halo" x="960" y="466.24" fill="none" stroke="#fff" stroke-width="8.64" stroke-linejoin="round" xml:space="preserve">Fix this first</text>
+                      <text id="d-text" x="960" y="466.24" fill="#F04438" xml:space="preserve">Fix this first</text>
+                      <rect id="d-caret" x="960" y="424" width="4" height="52" fill="#1a1c20" opacity="0"/>
+                    </g>
+                  </g>
+
+                  <!-- Selecting: the dimmed screen, the frame and its size. -->
+                  <path id="d-dim" fill="#000" fill-opacity="0.44" fill-rule="evenodd" opacity="0" d="M0 0H2000V1400H0Z"/>
+                  <g id="d-sel" opacity="0">
+                    <rect id="d-sel-dark" x="360" y="372" width="1280" height="760" fill="none" stroke="#000" stroke-opacity="0.55" stroke-width="6"/>
+                    <rect id="d-sel-light" x="360" y="372" width="1280" height="760" fill="none" stroke="#fff" stroke-width="3"/>
+                    <g id="d-sel-label" transform="translate(364 1148)">
+                      <rect width="232" height="54" rx="12" fill="#26282d"/>
+                      <text id="d-sel-size" class="d-size" x="22" y="38">1280 × 760</text>
+                    </g>
+                  </g>
+                  <rect id="d-flash" width="2000" height="1400" fill="#fff" opacity="0"/>
+
+                  <!-- Copying: the pressed button, the message, and a place to paste into. -->
+                  <rect id="d-press" x="1810" y="19" width="166" height="64" rx="12" fill="#fff" opacity="0"/>
+                  <image id="d-toast" href="img/stage/toast.png" x="854" y="1254" width="292" height="146" opacity="0"/>
+                  <g id="d-card" transform="translate(1230 1172)">
+                    <rect y="8" width="730" height="196" rx="32" fill="#0b1630" fill-opacity="0.1"/>
+                    <rect width="730" height="196" rx="32" fill="#fff" stroke="#cfd5de" stroke-width="2"/>
+                    <rect x="24" y="22" width="256" height="152" rx="10" fill="#eef1f5" stroke="#b9c1cd" stroke-width="2" stroke-dasharray="10 8"/>
+                    <rect x="312" y="76" width="4" height="44" rx="2" fill="#1d63dc"/>
+                    <circle cx="660" cy="98" r="40" fill="#1d63dc"/>
+                    <path d="M660 118V80M643 96L660 79L677 96" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                  </g>
+                  <g id="d-ghost" transform="translate(1254 1194) scale(0.2)">
+                    <svg width="1280" height="760" viewBox="360 372 1280 760" preserveAspectRatio="none"><image href="img/main.png" width="2000" height="1400"/></svg>
+                    <rect width="1280" height="760" fill="none" stroke="#b9c1cd" stroke-width="2" vector-effect="non-scaling-stroke"/>
+                  </g>
+
+                  <!-- The keys that are pressed, the way a screen recording shows them. -->
+                  <g id="d-hud1" opacity="0" transform="translate(1000 1216)">
+                    <g class="d-key" transform="translate(-339 0)"><g><rect y="-56" width="210" height="112" rx="24"/><text x="105" y="16">Ctrl</text></g></g>
+                    <g class="d-key" transform="translate(-105 0)"><g><rect y="-56" width="210" height="112" rx="24"/><text x="105" y="16">Shift</text></g></g>
+                    <g class="d-key" transform="translate(129 0)"><g><rect y="-56" width="210" height="112" rx="24"/><text x="105" y="16">4</text></g></g>
+                  </g>
+                  <g id="d-hud2" opacity="0" transform="translate(1810 1090)">
+                    <g class="d-key" transform="translate(-170 0)"><g><rect y="-52" width="160" height="104" rx="22"/><text x="80" y="16">Ctrl</text></g></g>
+                    <g class="d-key" transform="translate(10 0)"><g><rect y="-52" width="160" height="104" rx="22"/><text x="80" y="16">V</text></g></g>
+                  </g>
+
+                  <circle id="d-ripple" r="12" fill="none" stroke="#1d63dc" stroke-width="6" opacity="0"/>
+                  <g id="d-cursor" opacity="0" transform="translate(1000 700)">
+                    <g id="d-pointer" transform="scale(2.6)"><path d="M0 0V20.5L5.3 15.6L8.6 23.4L11.6 22.1L8.4 14.5H15Z" fill="#111" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></g>
+                    <g id="d-cross" display="none" fill="none" stroke-linecap="round">
+                      <path d="M-28 0H-8M8 0H28M0 -28V-8M0 8V28" stroke="#fff" stroke-width="8"/>
+                      <path d="M-28 0H-8M8 0H28M0 -28V-8M0 8V28" stroke="#111" stroke-width="3.5"/>
+                    </g>
+                  </g>
+                </svg>
+              </div>
+            </figure>
+          </div>
+
+          <div class="rail">
+            <div class="rail-head">
+              <h2 id="steps-title" data-i18n="steps.title">Four steps, a few seconds</h2>
+              <button type="button" class="demo-btn" id="demo-pause" hidden aria-label="Pause the demo" data-i18n-aria="demo.pause"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="3.5" y="2.5" width="4" height="13" rx="1.2"/><rect x="10.5" y="2.5" width="4" height="13" rx="1.2"/></svg></button>
+              <button type="button" class="demo-btn" id="demo-play" hidden aria-label="Play the demo" data-i18n-aria="demo.play"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M5 2.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 5 2.6z"/></svg></button>
+            </div>
+            <ol class="steps" aria-labelledby="steps-title">
+              <li><h3><button type="button" disabled data-i18n="steps.1.title">Press the shortcut</button></h3><p data-i18n="steps.1.body"><kbd>Ctrl+Shift+4</kbd> by default, <kbd>⌃⇧4</kbd> on the Mac. It works from any app, and you can change it.</p></li>
+              <li><h3><button type="button" disabled data-i18n="steps.2.title">Drag over an area</button></h3><p data-i18n="steps.2.body">The screen freezes and dims, the area you drag stays bright, its size in pixels right next to it.</p></li>
+              <li><h3><button type="button" disabled data-i18n="steps.3.title">Mark it up</button></h3><p data-i18n="steps.3.body">Arrow, text, highlighter or a freehand line – in red, green, yellow or black.</p></li>
+              <li><h3><button type="button" disabled data-i18n="steps.4.title">Copy and paste</button></h3><p data-i18n="steps.4.body">One click on Copy puts a real PNG on the clipboard. Paste it with <kbd>Ctrl+V</kbd> or <kbd>⌘V</kbd>.</p></li>
+            </ol>
+          </div>
         </div>
       </section>
 
       <section id="features" aria-labelledby="features-title">
         <div class="wrap">
-          <h2 id="features-title" data-i18n="features.title">What it does</h2>
+          <h2 class="stroke" id="features-title" data-i18n="features.title">What it does</h2>
 
           <article class="feature">
             <div class="copy">
@@ -268,7 +580,7 @@
                 <dt data-i18n="f.select.keysCancel">Cancel</dt><dd data-i18n="f.select.cancelValue"><kbd>Esc</kbd> or right click</dd>
               </dl>
             </div>
-            <figure class="shot"><img src="img/select.png" width="2000" height="1400" loading="lazy" decoding="async" alt="The dimmed screen with a bright selection frame around part of a window; a small label below the frame shows its size in pixels" data-i18n-alt="f.select.alt"></figure>
+            <figure class="shot"><div class="view"><img src="img/select.png" width="2000" height="1400" loading="lazy" decoding="async" alt="The dimmed screen with a bright selection frame around part of a window; a small label below the frame shows its size in pixels" data-i18n-alt="f.select.alt"></div></figure>
           </article>
 
           <article class="feature flip">
@@ -281,7 +593,7 @@
                 <dt data-i18n="f.tools.keysColours">Colours</dt><dd><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></dd>
               </dl>
             </div>
-            <figure class="shot window"><img src="img/tools.png" width="2000" height="1400" loading="lazy" decoding="async" alt="The freehand tool in use: green ticks drawn next to two tasks and a black line under the heading; the toolbar shows the line width slider at 6 px" data-i18n-alt="f.tools.alt"></figure>
+            <figure class="shot window"><div class="view"><img src="img/tools.png" width="2000" height="1400" loading="lazy" decoding="async" alt="The freehand tool in use: green ticks drawn next to two tasks and a black line under the heading; the toolbar shows the line width slider at 6 px" data-i18n-alt="f.tools.alt"></div></figure>
           </article>
 
           <article class="feature">
@@ -294,7 +606,7 @@
                 <dt data-i18n="f.objects.keysDelete">Delete</dt><dd><kbd>Del</kbd> · <kbd>⌫</kbd></dd>
               </dl>
             </div>
-            <figure class="shot window"><img src="img/objects.png" width="2000" height="1400" loading="lazy" decoding="async" alt="A yellow highlight is selected and shows eight handles; the toolbar offers an opacity slider at 40 percent" data-i18n-alt="f.objects.alt"></figure>
+            <figure class="shot window"><div class="view"><img src="img/objects.png" width="2000" height="1400" loading="lazy" decoding="async" alt="A yellow highlight is selected and shows eight handles; the toolbar offers an opacity slider at 40 percent" data-i18n-alt="f.objects.alt"></div></figure>
           </article>
 
           <article class="feature flip">
@@ -307,7 +619,7 @@
                 <dt data-i18n="f.copy.keysSave">Save</dt><dd><kbd>Ctrl+S</kbd> · <kbd>⌘S</kbd></dd>
               </dl>
             </div>
-            <figure class="shot window"><img src="img/copied.png" width="2000" height="1400" loading="lazy" decoding="async" alt="After a click on Copy the editor shows the message “PNG copied” at the bottom and stays open" data-i18n-alt="f.copy.alt"></figure>
+            <figure class="shot window"><div class="view"><img src="img/copied.png" width="2000" height="1400" loading="lazy" decoding="async" alt="After a click on Copy the editor shows the message “PNG copied” at the bottom and stays open" data-i18n-alt="f.copy.alt"></div></figure>
           </article>
 
           <article class="feature">
@@ -316,14 +628,14 @@
               <p class="lead" data-i18n="f.settings.lead">It is ready to use right after the first start.</p>
               <p class="body" data-i18n="f.settings.body">You can change the shortcut, the save folder, the default colours, the highlighter opacity, the freehand line width and the language. Six languages are built in: English, German, French, Spanish, Polish and Russian.</p>
             </div>
-            <figure class="shot window"><img src="img/settings.png" width="2000" height="1400" loading="lazy" decoding="async" alt="The settings: shortcut, save folder, default colours for arrow, text, highlighter and freehand line, two sliders and the language" data-i18n-alt="f.settings.alt"></figure>
+            <figure class="shot window"><div class="view"><img src="img/settings.png" width="2000" height="1400" loading="lazy" decoding="async" alt="The settings: shortcut, save folder, default colours for arrow, text, highlighter and freehand line, two sliders and the language" data-i18n-alt="f.settings.alt"></div></figure>
           </article>
         </div>
       </section>
 
       <section aria-labelledby="more-title">
         <div class="wrap">
-          <h2 id="more-title" data-i18n="more.title">And a few small things</h2>
+          <h2 class="stroke" id="more-title" data-i18n="more.title">And a few small things</h2>
           <ul class="more">
             <li data-i18n="more.1"><b>Stays out of the way.</b> Closing the window keeps the app in the tray or menu bar, and the shortcut keeps working.</li>
             <li data-i18n="more.2"><b>Never in its own picture.</b> The screen is captured before the overlay appears.</li>
@@ -337,7 +649,7 @@
 
       <section id="keys" aria-labelledby="keys-title">
         <div class="wrap">
-          <h2 id="keys-title" data-i18n="keys.title">Keys</h2>
+          <h2 class="stroke" id="keys-title" data-i18n="keys.title">Keys</h2>
           <p class="section-lead" data-i18n="keys.lead">The whole app in one table.</p>
           <div class="table-wrap">
             <table>
@@ -365,7 +677,7 @@
 
       <section id="platforms" aria-labelledby="platforms-title">
         <div class="wrap">
-          <h2 id="platforms-title" data-i18n="platforms.title">Platforms</h2>
+          <h2 class="stroke" id="platforms-title" data-i18n="platforms.title">Platforms</h2>
           <p class="section-lead" data-i18n="platforms.lead">One app for three systems – but only one of them is tested so far.</p>
           <div class="table-wrap">
             <table>
@@ -385,7 +697,7 @@
 
       <section id="faq" aria-labelledby="faq-title">
         <div class="wrap">
-          <h2 id="faq-title" data-i18n="faq.title">Questions</h2>
+          <h2 class="stroke" id="faq-title" data-i18n="faq.title">Questions</h2>
           <details><summary data-i18n="faq.q1">Why does macOS ask for Screen Recording?</summary><p data-i18n="faq.a1">Every app that takes screenshots needs that permission. Allow Screenshot Commander under System Settings › Privacy &amp; Security › Screen Recording and restart it. The app only looks at the screen when you start a capture.</p></details>
           <details><summary data-i18n="faq.q2">Why ⌃⇧4 and not ⌘⇧4 on the Mac?</summary><p data-i18n="faq.a2">⌘⇧4 belongs to the screenshot function of macOS. If you switch that off under System Settings › Keyboard › Keyboard Shortcuts › Screenshots, Screenshot Commander takes ⌘⇧4 on its first start. You can also choose any other shortcut in the settings.</p></details>
           <details><summary data-i18n="faq.q3">Does it send anything anywhere?</summary><p data-i18n="faq.a3">No. No telemetry, no account, no update checks. A screenshot only exists in memory until you copy or save it.</p></details>
@@ -406,7 +718,7 @@
             <a href="https://krocon.de" data-i18n="footer.imprint">Imprint and privacy (krocon.de)</a>
           </nav>
         </div>
-        <p class="fine" data-i18n="footer.fine">© Marc Kronberg. This page sets no cookies and loads nothing from other servers; a small local script switches the language. macOS and Windows are trademarks of their owners.</p>
+        <p class="fine" data-i18n="footer.fine">© Marc Kronberg. This page sets no cookies and loads nothing from other servers; two small local scripts switch the language and play the demo. macOS and Windows are trademarks of their owners.</p>
       </div>
     </footer>
   </body>

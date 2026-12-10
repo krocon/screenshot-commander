@@ -56,6 +56,8 @@
       ],
       "hero.imgAlt": "The Screenshot Commander editor with a screenshot of a task list: one line highlighted in yellow, a red arrow pointing at a button, the note “Fix this first” in red and a green freehand circle around a command",
       "steps.title": "Four steps, a few seconds",
+      "demo.play": "Play the demo",
+      "demo.pause": "Pause the demo",
       "steps.1.title": "Press the shortcut",
       "steps.1.body": [
         {
@@ -239,7 +241,7 @@
       "footer.source": "Source",
       "footer.issues": "Issues",
       "footer.imprint": "Imprint and privacy (krocon.de)",
-      "footer.fine": "© Marc Kronberg. This page sets no cookies and loads nothing from other servers; a small local script switches the language. macOS and Windows are trademarks of their owners."
+      "footer.fine": "© Marc Kronberg. This page sets no cookies and loads nothing from other servers; two small local scripts switch the language and play the demo. macOS and Windows are trademarks of their owners."
     },
     "de": {
       "meta.title": "Screenshot Commander – Screenshot, markieren, kopieren. Für macOS, Windows und Linux",
@@ -274,6 +276,8 @@
       ],
       "hero.imgAlt": "Der Editor von Screenshot Commander mit dem Screenshot einer Aufgabenliste: eine Zeile gelb markiert, ein roter Pfeil zeigt auf einen Knopf, daneben die rote Notiz „Fix this first“ und ein grüner Freihandkreis um einen Befehl",
       "steps.title": "Vier Schritte, wenige Sekunden",
+      "demo.play": "Demo abspielen",
+      "demo.pause": "Demo anhalten",
       "steps.1.title": "Tastenkürzel drücken",
       "steps.1.body": [
         "Standardmäßig ",
@@ -458,7 +462,7 @@
       "footer.source": "Quelltext",
       "footer.issues": "Issues",
       "footer.imprint": "Impressum und Datenschutz (krocon.de)",
-      "footer.fine": "© Marc Kronberg. Diese Seite setzt keine Cookies und lädt nichts von fremden Servern; ein kleines lokales Skript schaltet die Sprache um. macOS und Windows sind Marken ihrer Inhaber."
+      "footer.fine": "© Marc Kronberg. Diese Seite setzt keine Cookies und lädt nichts von fremden Servern; zwei kleine lokale Skripte schalten die Sprache um und spielen die Demo ab. macOS und Windows sind Marken ihrer Inhaber."
     },
     "fr": {
       "meta.title": "Screenshot Commander – capturer, annoter, copier. Pour macOS, Windows et Linux",
@@ -493,6 +497,8 @@
       ],
       "hero.imgAlt": "L’éditeur de Screenshot Commander avec la capture d’une liste de tâches : une ligne surlignée en jaune, une flèche rouge pointant vers un bouton, la note « Fix this first » en rouge et un cercle vert tracé à main levée autour d’une commande",
       "steps.title": "Quatre étapes, quelques secondes",
+      "demo.play": "Lire la démo",
+      "demo.pause": "Mettre la démo en pause",
       "steps.1.title": "Appuyez sur le raccourci",
       "steps.1.body": [
         {
@@ -676,7 +682,7 @@
       "footer.source": "Code source",
       "footer.issues": "Tickets",
       "footer.imprint": "Mentions légales et confidentialité (krocon.de)",
-      "footer.fine": "© Marc Kronberg. Cette page ne dépose aucun cookie et ne charge rien depuis d’autres serveurs ; un petit script local change la langue. macOS et Windows sont des marques de leurs propriétaires respectifs."
+      "footer.fine": "© Marc Kronberg. Cette page ne dépose aucun cookie et ne charge rien depuis d’autres serveurs ; deux petits scripts locaux changent la langue et jouent la démo. macOS et Windows sont des marques de leurs propriétaires respectifs."
     },
     "es": {
       "meta.title": "Screenshot Commander – captura, anota y copia. Para macOS, Windows y Linux",
@@ -711,6 +717,8 @@
       ],
       "hero.imgAlt": "El editor de Screenshot Commander con una captura de una lista de tareas: una línea resaltada en amarillo, una flecha roja que apunta a un botón, la nota «Fix this first» en rojo y un círculo verde a mano alzada alrededor de un comando",
       "steps.title": "Cuatro pasos, unos segundos",
+      "demo.play": "Reproducir la demo",
+      "demo.pause": "Pausar la demo",
       "steps.1.title": "Pulsa el atajo",
       "steps.1.body": [
         {
@@ -894,7 +902,7 @@
       "footer.source": "Código fuente",
       "footer.issues": "Incidencias",
       "footer.imprint": "Aviso legal y privacidad (krocon.de)",
-      "footer.fine": "© Marc Kronberg. Esta página no instala cookies ni carga nada de otros servidores; un pequeño script local cambia el idioma. macOS y Windows son marcas comerciales de sus respectivos propietarios."
+      "footer.fine": "© Marc Kronberg. Esta página no instala cookies ni carga nada de otros servidores; dos pequeños scripts locales cambian el idioma y reproducen la demo. macOS y Windows son marcas comerciales de sus respectivos propietarios."
     },
     "pl": {
       "meta.title": "Screenshot Commander – zrzut ekranu, adnotacje, kopiowanie. Dla macOS, Windows i Linuksa",
@@ -929,6 +937,8 @@
       ],
       "hero.imgAlt": "Edytor Screenshot Commander ze zrzutem ekranu listy zadań: jeden wiersz zakreślony na żółto, czerwona strzałka wskazująca przycisk, czerwona notatka „Fix this first” i zielony okrąg narysowany odręcznie wokół polecenia",
       "steps.title": "Cztery kroki, kilka sekund",
+      "demo.play": "Odtwórz demo",
+      "demo.pause": "Wstrzymaj demo",
       "steps.1.title": "Naciśnij skrót",
       "steps.1.body": [
         "Domyślnie ",
@@ -1113,7 +1123,7 @@
       "footer.source": "Kod źródłowy",
       "footer.issues": "Zgłoszenia",
       "footer.imprint": "Nota prawna i prywatność (krocon.de)",
-      "footer.fine": "© Marc Kronberg. Ta strona nie zapisuje plików cookie i nie ładuje niczego z innych serwerów; język przełącza mały lokalny skrypt. macOS i Windows są znakami towarowymi ich właścicieli."
+      "footer.fine": "© Marc Kronberg. Ta strona nie zapisuje plików cookie i nie ładuje niczego z innych serwerów; dwa małe lokalne skrypty przełączają język i odtwarzają demo. macOS i Windows są znakami towarowymi ich właścicieli."
     },
     "ru": {
       "meta.title": "Screenshot Commander — снимок экрана, пометки, копирование. Для macOS, Windows и Linux",
@@ -1148,6 +1158,8 @@
       ],
       "hero.imgAlt": "Редактор Screenshot Commander со снимком экрана, на котором список задач: одна строка выделена жёлтым маркером, красная стрелка указывает на кнопку, рядом красная заметка «Fix this first», а одна из команд обведена от руки зелёной линией",
       "steps.title": "Четыре шага, несколько секунд",
+      "demo.play": "Воспроизвести демо",
+      "demo.pause": "Приостановить демо",
       "steps.1.title": "Нажмите сочетание клавиш",
       "steps.1.body": [
         "По умолчанию — ",
@@ -1332,7 +1344,7 @@
       "footer.source": "Исходный код",
       "footer.issues": "Issues",
       "footer.imprint": "Выходные данные и конфиденциальность (krocon.de)",
-      "footer.fine": "© Marc Kronberg. Эта страница не устанавливает файлы cookie и ничего не загружает с других серверов; язык переключает небольшой локальный скрипт. macOS и Windows — товарные знаки соответствующих владельцев."
+      "footer.fine": "© Marc Kronberg. Эта страница не устанавливает файлы cookie и ничего не загружает с других серверов; два небольших локальных скрипта переключают язык и воспроизводят демо. macOS и Windows — товарные знаки соответствующих владельцев."
     }
   };
 
@@ -1344,7 +1356,7 @@
 
   function matchPrefix(tag) {
     if (typeof tag !== 'string') return null;
-    const base = tag.trim().toLowerCase().split(/[-_]/)[0];
+    const base = tag.trim().toLowerCase().split(/[-_;]/)[0];
     return SUPPORTED.includes(base) ? base : null;
   }
 
@@ -1477,7 +1489,13 @@
         const next = normalizeExact(select.value) || 'en';
         writeStoredLang(next);
         updateUrlLang(next);
-        applyLanguage(next);
+        // Where the browser can, the old text fades into the new one.
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (typeof document.startViewTransition === 'function' && !calm) {
+          document.startViewTransition(() => applyLanguage(next));
+        } else {
+          applyLanguage(next);
+        }
       });
     }
   }
