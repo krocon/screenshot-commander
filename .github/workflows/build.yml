@@ -53,8 +53,11 @@ jobs:
       - name: Frontend tests
         run: npm test
 
-      - name: Promo page checks
-        run: npm run site:test
+      - name: Versions agree
+        run: npm run version:check
+
+      - name: Release scripts and promo page checks
+        run: npm run scripts:test
 
       - name: Rust tests
         run: cargo test --manifest-path src-tauri/Cargo.toml --locked

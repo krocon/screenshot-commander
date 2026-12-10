@@ -12,6 +12,10 @@
     "tauri": "tauri",
     "dev": "tauri dev",
     "app:build": "node scripts/app-build.mjs",
+    "version:check": "node scripts/version.mjs check",
+    "version:set": "node scripts/version.mjs set",
+    "release:notes": "node scripts/release-notes.mjs",
+    "scripts:test": "node --test \"scripts/*.test.mjs\"",
     "site:test": "node --test scripts/site.test.mjs",
     "site:shots": "node scripts/site-shots.mjs"
   },
