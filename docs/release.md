@@ -69,6 +69,9 @@ script tests. Each build job then ends with two steps:
 
 Neither step replaces installing and trying the packages on a real machine.
 
+On the macOS runners, creating the `.dmg` fails now and then with `hdiutil: create failed - Resource busy`. Both
+workflows therefore try the packaging up to three times. If a job still fails with that message, run it again.
+
 ## Signing
 
 ### State today

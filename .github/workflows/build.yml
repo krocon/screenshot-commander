@@ -62,8 +62,20 @@ jobs:
       - name: Rust tests
         run: cargo test --manifest-path src-tauri/Cargo.toml --locked
 
+      # On the macOS runners creating the .dmg fails now and then with "hdiutil: create
+      # failed - Resource busy". The compiled app is kept, so another try only repeats
+      # the packaging. Other systems get one try, so real errors show up at once.
       - name: Build installers
-        run: npm run tauri build -- --bundles ${{ matrix.bundles }}
+        shell: bash
+        run: |
+          attempts=1
+          if [[ "$RUNNER_OS" == "macOS" ]]; then attempts=3; fi
+          for ((attempt = 1; attempt <= attempts; attempt++)); do
+            if npm run tauri build -- --bundles ${{ matrix.bundles }}; then exit 0; fi
+            echo "::warning::Building the installers failed (attempt $attempt of $attempts)."
+            sleep 10
+          done
+          exit 1
 
       - uses: actions/upload-artifact@v4
         with:
