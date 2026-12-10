@@ -1,6 +1,7 @@
 /*
- * Checks the promo page in site/: pictures, links, privacy rules and that
- * all six languages are complete. Run with `npm run site:test`.
+ * Checks the promo page in site/: pictures, links, privacy rules, that all
+ * six languages are complete and that the page stays usable without its
+ * scripts. Run with `npm run site:test`.
  */
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -14,6 +15,7 @@ const ALLOWED_TAGS = new Set(['b', 'i', 'code', 'kbd', 'a', 'mark']);
 
 const html = readFileSync(path.join(SITE, 'index.html'), 'utf8');
 const script = readFileSync(path.join(SITE, 'i18n.js'), 'utf8');
+const motion = readFileSync(path.join(SITE, 'motion.js'), 'utf8');
 
 /** Attributes of every `<tag …>` in the page. */
 function tags(name) {
@@ -63,6 +65,58 @@ test('every picture exists, is local and has the stated size', () => {
   }
 });
 
+test('the layers of the demo exist, are local and have the stated size', () => {
+  const layers = tags('image');
+  assert.ok(layers.length >= 6, 'the demo is built from pictures of the app');
+  for (const layer of layers) {
+    assert.match(layer.href, /^img\//, `${layer.href} must be a local picture`);
+    const file = path.join(SITE, layer.href);
+    assert.ok(existsSync(file), `${layer.href} is missing`);
+    const size = pngSize(file);
+    assert.equal(Number(layer.width), size.width, `${layer.href}: width attribute`);
+    assert.equal(Number(layer.height), size.height, `${layer.href}: height attribute`);
+  }
+});
+
+test('the demo has a text alternative and can be paused', () => {
+  const stage = tags('div').find((entry) => entry.class === 'stage');
+  assert.ok(stage, 'the demo stage');
+  assert.equal(stage.role, 'img');
+  assert.ok(stage['aria-label'].length > 20, 'the stage describes its picture');
+  assert.ok(stage['data-i18n-aria'] in table.en, 'the description is translatable');
+  assert.match(
+    html,
+    /<svg viewBox="0 0 2000 1400" aria-hidden="true"/,
+    'the drawing itself is hidden',
+  );
+  const controls = tags('button').filter((button) => button.class === 'demo-btn');
+  assert.deepEqual(
+    controls.map((button) => button.id),
+    ['demo-pause', 'demo-play'],
+  );
+  for (const button of controls) {
+    assert.ok('hidden' in button, `${button.id} only appears once the script runs`);
+    assert.ok(button['data-i18n-aria'] in table.en, `${button.id} has a translatable name`);
+  }
+});
+
+test('nothing is hidden or moving unless the script has switched it on', () => {
+  // Hidden start states belong to html.anim, which only motion.js sets.
+  const css = /<style>([\s\S]*?)<\/style>/.exec(html)[1].replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const rule of css.matchAll(/([^{}]+)\{[^{}]*(?:opacity: 0;|scale[XY]?\(0\))[^{}]*\}/g)) {
+    const selector = rule[1].trim();
+    if (/^(from|to|\d+%)$/.test(selector)) continue; // keyframes
+    if (/^\.(site-bar::after|nav-marker|cap\.is-done)$/.test(selector)) continue; // decoration only
+    assert.match(selector, /html\.anim /, `"${selector}" hides content without the script`);
+  }
+  assert.match(motion, /prefers-reduced-motion: reduce/, 'the script honours reduced motion');
+  assert.match(
+    html,
+    /@media \(prefers-reduced-motion: reduce\)/,
+    'the styles honour reduced motion',
+  );
+});
+
 test('every content picture has an alternative text in the page and a translated one', () => {
   for (const image of tags('img').filter((image) => image.src.startsWith('img/'))) {
     assert.ok(image.alt.trim().length > 20, `${image.src} needs a descriptive alt text`);
@@ -74,18 +128,31 @@ test('the page loads nothing from other servers', () => {
   const scripts = tags('script');
   assert.deepEqual(
     scripts.map((entry) => entry.src),
-    ['i18n.js'],
-    'only the local language script',
+    ['i18n.js', 'motion.js'],
+    'only the two local scripts',
   );
   for (const link of tags('link')) {
     assert.ok(!/^[a-z]+:|^\/\//.test(link.href), `<link href="${link.href}"> must be local`);
   }
   assert.ok(!/@import|url\(\s*['"]?(https?:)?\/\//.test(html), 'no external CSS resources');
   assert.ok(!/<iframe|<object|<embed/.test(html), 'no embedded third-party content');
-  assert.ok(
-    !/fetch\(|XMLHttpRequest|sendBeacon|document\.cookie/.test(script),
-    'the script stays local',
-  );
+  for (const [name, source] of [
+    ['i18n.js', script],
+    ['motion.js', motion],
+  ]) {
+    assert.ok(
+      !/fetch\(|XMLHttpRequest|sendBeacon|document\.cookie|import\(|https?:\/\//.test(
+        source.replace(/const LINKS = Object\.freeze\(\{[^}]*\}\);/, ''),
+      ),
+      `${name} stays local`,
+    );
+  }
+  assert.ok(!/localStorage|sessionStorage|indexedDB/.test(motion), 'motion.js stores nothing');
+  const preview =
+    /<meta property="og:image" content="https:\/\/krocon\.de\/products\/screenshotcommander\/(img\/[\w.-]+)">/.exec(
+      html,
+    );
+  assert.ok(preview && existsSync(path.join(SITE, preview[1])), 'the preview picture exists');
 });
 
 test('in-page links lead somewhere', () => {
