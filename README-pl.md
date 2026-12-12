@@ -86,7 +86,7 @@ W szczególności nie przetestowano: pracy z kilkoma monitorami, mieszanych wsp�
 
 ## Instalacja
 
-**Wersja 0.1.0** jest dostępna na [stronie wydań w GitHubie](https://github.com/krocon/screenshot-commander/releases). To pierwsze wydanie: dotąd przetestowano tylko macOS (zob. [Platformy](#platformy)).
+**Wersja 0.1.1** jest dostępna na [stronie wydań w GitHubie](https://github.com/krocon/screenshot-commander/releases). To pierwsze wydanie: dotąd przetestowano tylko macOS (zob. [Platformy](#platformy)).
 
 | System | Wymagania | Pakiet |
 | --- | --- | --- |
@@ -94,9 +94,8 @@ W szczególności nie przetestowano: pracy z kilkoma monitorami, mieszanych wsp�
 | Windows | 10 / 11 (x64) | `-setup.exe` (bez uprawnień administratora) lub `.msi` |
 | Linux | x86_64, WebKitGTK 4.1, PipeWire – Ubuntu 24.04+, Debian 13+, Fedora 40+ | `.deb`, `.rpm`, `.AppImage` |
 
-Pakiety **nie są podpisane certyfikatem dewelopera**:
+Aplikacja dla macOS jest **podpisana certyfikatem Apple Developer ID i notaryzowana przez Apple**; otwiera się jak każda inna aplikacja. Pakiety dla Windows i Linuksa **nie są podpisane certyfikatem dewelopera**:
 
-- **macOS:** pierwsze uruchomienie trzeba potwierdzić: kliknij aplikację prawym przyciskiem → _Otwórz_ albo Ustawienia systemowe → Prywatność i ochrona → _Otwórz mimo to_. Jeśli macOS twierdzi, że aplikacja „jest uszkodzona”, usuń znacznik ustawiony przy pobieraniu: `xattr -dr com.apple.quarantine "/Applications/Screenshot Commander.app"`.
 - **Windows:** SmartScreen wyświetla ostrzeżenie: _Więcej informacji_ → _Uruchom mimo to_.
 
 Przy pierwszym przechwytywaniu macOS prosi o zgodę na „Nagrywanie ekranu”; po aktualizacji aplikacji trzeba jej udzielić ponownie (zob. [Znane ograniczenia](#znane-ograniczenia)).

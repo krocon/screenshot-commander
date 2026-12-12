@@ -1,6 +1,6 @@
 [package]
 name = "screenshot-commander"
-version = "0.1.0"
+version = "0.1.1"
 description = "Fast cross-platform screenshot and annotation helper"
 authors = ["krocon"]
 repository = "https://github.com/krocon/screenshot-commander"

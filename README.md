@@ -86,7 +86,7 @@ Not tested in particular: several monitors, mixed scale factors, Windows at 125/
 
 ## Installation
 
-**Version 0.1.0** is on the [GitHub releases page](https://github.com/krocon/screenshot-commander/releases). It is a first release: only macOS has been tested so far (see [Platforms](#platforms)).
+**Version 0.1.1** is on the [GitHub releases page](https://github.com/krocon/screenshot-commander/releases). It is a first release: only macOS has been tested so far (see [Platforms](#platforms)).
 
 | System | Needs | Package |
 | --- | --- | --- |
@@ -94,9 +94,8 @@ Not tested in particular: several monitors, mixed scale factors, Windows at 125/
 | Windows | 10 / 11 (x64) | `-setup.exe` (no admin rights) or `.msi` |
 | Linux | x86_64, WebKitGTK 4.1, PipeWire – Ubuntu 24.04+, Debian 13+, Fedora 40+ | `.deb`, `.rpm`, `.AppImage` |
 
-The packages are **not signed with a developer certificate**:
+The macOS app is **signed with an Apple Developer ID and notarized by Apple**; it opens like any other app. The Windows and Linux packages are **not signed with a developer certificate**:
 
-- **macOS:** the first start has to be confirmed: right-click the app → _Open_, or System Settings → Privacy & Security → _Open Anyway_. If macOS says the app “is damaged”, remove the mark the download set: `xattr -dr com.apple.quarantine "/Applications/Screenshot Commander.app"`.
 - **Windows:** SmartScreen warns: _More info_ → _Run anyway_.
 
 On the first capture macOS asks for “Screen Recording”; after an update of the app the permission has to be given again (see [Known limitations](#known-limitations)).

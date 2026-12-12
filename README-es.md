@@ -86,7 +86,7 @@ En particular, no se ha probado: varios monitores, factores de escala mixtos, Wi
 
 ## Instalación
 
-La **versión 0.1.0** está en la [página de releases de GitHub](https://github.com/krocon/screenshot-commander/releases). Es una primera publicación: hasta ahora solo se ha probado en macOS (véase [Plataformas](#plataformas)).
+La **versión 0.1.1** está en la [página de releases de GitHub](https://github.com/krocon/screenshot-commander/releases). Es una primera publicación: hasta ahora solo se ha probado en macOS (véase [Plataformas](#plataformas)).
 
 | Sistema | Requisitos | Paquete |
 | --- | --- | --- |
@@ -94,9 +94,8 @@ La **versión 0.1.0** está en la [página de releases de GitHub](https://github
 | Windows | 10 / 11 (x64) | `-setup.exe` (sin permisos de administrador) o `.msi` |
 | Linux | x86_64, WebKitGTK 4.1, PipeWire – Ubuntu 24.04+, Debian 13+, Fedora 40+ | `.deb`, `.rpm`, `.AppImage` |
 
-Los paquetes **no están firmados con un certificado de desarrollador**:
+La app de macOS está **firmada con un Apple Developer ID y notarizada por Apple**; se abre como cualquier otra app. Los paquetes para Windows y Linux **no están firmados con un certificado de desarrollador**:
 
-- **macOS:** hay que confirmar el primer inicio: clic derecho en la app → _Abrir_, o Ajustes del Sistema → Privacidad y seguridad → _Abrir igualmente_. Si macOS dice que la app «está dañada», quita la marca que puso la descarga: `xattr -dr com.apple.quarantine "/Applications/Screenshot Commander.app"`.
 - **Windows:** SmartScreen muestra una advertencia: _Más información_ → _Ejecutar de todas formas_.
 
 En la primera captura, macOS pide el permiso de «Grabación de pantalla»; después de actualizar la app hay que concederlo de nuevo (véase [Limitaciones conocidas](#limitaciones-conocidas)).

@@ -86,7 +86,7 @@ N’ont notamment pas été testés : plusieurs moniteurs, des facteurs d’éch
 
 ## Installation
 
-La **version 0.1.0** se trouve sur la [page des releases GitHub](https://github.com/krocon/screenshot-commander/releases). C’est une première publication : seul macOS a été testé jusqu’ici (voir [Plateformes](#plateformes)).
+La **version 0.1.1** se trouve sur la [page des releases GitHub](https://github.com/krocon/screenshot-commander/releases). C’est une première publication : seul macOS a été testé jusqu’ici (voir [Plateformes](#plateformes)).
 
 | Système | Prérequis | Paquet |
 | --- | --- | --- |
@@ -94,9 +94,8 @@ La **version 0.1.0** se trouve sur la [page des releases GitHub](https://github.
 | Windows | 10 / 11 (x64) | `-setup.exe` (sans droits d’administrateur) ou `.msi` |
 | Linux | x86_64, WebKitGTK 4.1, PipeWire – Ubuntu 24.04+, Debian 13+, Fedora 40+ | `.deb`, `.rpm`, `.AppImage` |
 
-Les paquets ne sont **pas signés avec un certificat de développeur** :
+L’app macOS est **signée avec un Apple Developer ID et notarisée par Apple** ; elle s’ouvre comme n’importe quelle app. Les paquets Windows et Linux ne sont **pas signés avec un certificat de développeur** :
 
-- **macOS :** il faut confirmer le premier lancement : clic droit sur l’app → _Ouvrir_, ou Réglages Système → Confidentialité et sécurité → _Ouvrir quand même_. Si macOS indique que l’app « est endommagée », supprimez la marque posée par le téléchargement : `xattr -dr com.apple.quarantine "/Applications/Screenshot Commander.app"`.
 - **Windows :** SmartScreen affiche un avertissement : _Informations complémentaires_ → _Exécuter quand même_.
 
 À la première capture, macOS demande l’autorisation « Enregistrement de l’écran » ; après une mise à jour de l’app, il faut l’accorder de nouveau (voir [Limitations connues](#limitations-connues)).
