@@ -3,6 +3,7 @@
 //! declared here.
 
 use serde::Serialize;
+use tauri::AppHandle;
 
 use crate::error::AppResult;
 use crate::geometry::NativeUnit;
@@ -111,17 +112,54 @@ pub fn screen_capture_permission() -> PermissionState {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CapturePermission {
+    Allowed,
+    /// The app is exiting to reset a stale OS permission entry or to pick up
+    /// a newly granted permission in a fresh process.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    Restarting,
+}
+
+/// Handles platform-specific CLI flags that must run before Tauri starts
+/// (for instance the short-lived permission probe on macOS).
+pub fn handle_early_args(args: &[String]) {
+    #[cfg(target_os = "macos")]
+    macos::handle_early_args(args);
+    #[cfg(not(target_os = "macos"))]
+    let _ = args;
+}
+
+/// Logs any startup note recorded while handling platform-specific arguments.
+pub fn log_startup_notes(args: &[String]) {
+    #[cfg(target_os = "macos")]
+    macos::log_startup_reset_notice(args);
+    #[cfg(not(target_os = "macos"))]
+    let _ = args;
+}
+
 /// Fails with `PermissionDenied` when the OS will not let us see the screen.
-/// On macOS the first failing call also triggers the system prompt.
-pub fn ensure_capture_permission() -> AppResult<()> {
+/// On macOS this also self-heals stale TCC entries and relaunches when the
+/// permission has been granted while the app was running.
+pub fn ensure_capture_permission(app: &AppHandle) -> AppResult<CapturePermission> {
     #[cfg(target_os = "macos")]
     {
-        macos::ensure_screen_capture()
+        macos::ensure_screen_capture(app)
     }
     #[cfg(not(target_os = "macos"))]
     {
-        Ok(())
+        let _ = app;
+        Ok(CapturePermission::Allowed)
     }
+}
+
+/// Called when the main window regains focus; on macOS, if we were waiting on
+/// Screen Recording permission, probes whether it is now granted and restarts.
+pub fn on_main_window_focused(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    macos::on_main_window_focused(app);
+    #[cfg(not(target_os = "macos"))]
+    let _ = app;
 }
 
 /// Opens the OS settings page where screen recording can be allowed.

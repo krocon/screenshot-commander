@@ -91,6 +91,8 @@ pub struct Inner {
     pub pending_present: Option<u64>,
     /// An error that happened before the frontend could listen for it.
     pub pending_error: Option<AppError>,
+    /// The last capture attempt was blocked by macOS Screen Recording permission.
+    pub permission_denied: bool,
 }
 
 #[derive(Default)]

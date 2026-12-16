@@ -37,6 +37,7 @@ const MAIN_SHOW_FALLBACK: Duration = Duration::from_secs(4);
 
 pub fn run() {
     let args: Vec<String> = std::env::args().collect();
+    platform::handle_early_args(&args);
     let capture_on_start = args.iter().any(|arg| arg == ARG_CAPTURE);
     let start_hidden = capture_on_start || args.iter().any(|arg| arg == ARG_HIDDEN);
 
@@ -96,11 +97,12 @@ pub fn run() {
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
+            platform::log_startup_notes(&args);
             setup(&handle, start_hidden, capture_on_start);
             Ok(())
         })
-        .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
+        .on_window_event(|window, event| match event {
+            WindowEvent::CloseRequested { api, .. } => {
                 // Closing never quits: the app lives on in the tray so the
                 // shortcut keeps working. Quit via tray menu or Cmd+Q.
                 api.prevent_close();
@@ -111,6 +113,10 @@ pub fn run() {
                     capture::cancel(app);
                 }
             }
+            WindowEvent::Focused(true) if window.label() == shell::MAIN => {
+                platform::on_main_window_focused(window.app_handle());
+            }
+            _ => {}
         })
         .build(tauri::generate_context!())
         .expect("Screenshot Commander could not start");

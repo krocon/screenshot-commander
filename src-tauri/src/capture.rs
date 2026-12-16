@@ -102,7 +102,11 @@ fn prepare(app: &AppHandle) -> AppResult<()> {
         inner.main_was_visible = false;
     }
 
-    platform::ensure_capture_permission()?;
+    if platform::ensure_capture_permission(app)? == platform::CapturePermission::Restarting {
+        state.lock().phase = Phase::Idle;
+        return Ok(());
+    }
+    state.lock().permission_denied = false;
 
     if shell::hide_main_for_capture(app) {
         state.lock().main_was_visible = true;
@@ -614,7 +618,12 @@ pub fn cancel(app: &AppHandle) {
 /// Ends the capture because of an error and tells the user in the editor.
 pub fn fail(app: &AppHandle, error: AppError) {
     end_session(app);
-    app.state::<AppState>().lock().pending_error = Some(error.clone());
+    {
+        let state = app.state::<AppState>();
+        let mut inner = state.lock();
+        inner.permission_denied = error.code == ErrorCode::PermissionDenied;
+        inner.pending_error = Some(error.clone());
+    }
     shell::show_main(app);
     let _ = app.emit_to(shell::MAIN, EVENT_CAPTURE_ERROR, &error);
 }
