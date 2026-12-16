@@ -86,7 +86,7 @@ Not tested in particular: several monitors, mixed scale factors, Windows at 125/
 
 ## Installation
 
-**Version 0.1.1** is on the [GitHub releases page](https://github.com/krocon/screenshot-commander/releases). It is a first release: only macOS has been tested so far (see [Platforms](#platforms)).
+**Version 0.1.2** is on the [GitHub releases page](https://github.com/krocon/screenshot-commander/releases). It is a first release: only macOS has been tested so far (see [Platforms](#platforms)).
 
 | System | Needs | Package |
 | --- | --- | --- |

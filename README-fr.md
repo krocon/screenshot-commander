@@ -86,7 +86,7 @@ N’ont notamment pas été testés : plusieurs moniteurs, des facteurs d’éch
 
 ## Installation
 
-La **version 0.1.1** se trouve sur la [page des releases GitHub](https://github.com/krocon/screenshot-commander/releases). C’est une première publication : seul macOS a été testé jusqu’ici (voir [Plateformes](#plateformes)).
+La **version 0.1.2** se trouve sur la [page des releases GitHub](https://github.com/krocon/screenshot-commander/releases). C’est une première publication : seul macOS a été testé jusqu’ici (voir [Plateformes](#plateformes)).
 
 | Système | Prérequis | Paquet |
 | --- | --- | --- |
