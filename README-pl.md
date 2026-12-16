@@ -86,7 +86,7 @@ W szczególności nie przetestowano: pracy z kilkoma monitorami, mieszanych wsp�
 
 ## Instalacja
 
-**Wersja 0.1.2** jest dostępna na [stronie wydań w GitHubie](https://github.com/krocon/screenshot-commander/releases). To pierwsze wydanie: dotąd przetestowano tylko macOS (zob. [Platformy](#platformy)).
+**Wersja 0.1.3** jest dostępna na [stronie wydań w GitHubie](https://github.com/krocon/screenshot-commander/releases). To pierwsze wydanie: dotąd przetestowano tylko macOS (zob. [Platformy](#platformy)).
 
 | System | Wymagania | Pakiet |
 | --- | --- | --- |

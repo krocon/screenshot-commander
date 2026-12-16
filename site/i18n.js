@@ -46,7 +46,7 @@
       "hero.ctaReleases": "Releases on GitHub",
       "hero.ctaSource": "Source on GitHub",
       "hero.note": [
-        "Version 0.1.2 is an early release: macOS is tested, the Windows and Linux packages have not been used on real machines yet. The macOS app is signed and notarized by Apple, the Windows and Linux packages are not signed – ",
+        "Version 0.1.3 is an early release: macOS is tested, the Windows and Linux packages have not been used on real machines yet. The macOS app is signed and notarized by Apple, the Windows and Linux packages are not signed – ",
         {
           "tag": "a",
           "link": "install",
@@ -266,7 +266,7 @@
       "hero.ctaReleases": "Releases auf GitHub",
       "hero.ctaSource": "Quelltext auf GitHub",
       "hero.note": [
-        "Version 0.1.2 ist ein frühes Release: macOS ist getestet, die Pakete für Windows und Linux wurden noch auf keinem echten Rechner benutzt. Die macOS-App ist signiert und von Apple notarisiert, die Pakete für Windows und Linux sind nicht signiert – ",
+        "Version 0.1.3 ist ein frühes Release: macOS ist getestet, die Pakete für Windows und Linux wurden noch auf keinem echten Rechner benutzt. Die macOS-App ist signiert und von Apple notarisiert, die Pakete für Windows und Linux sind nicht signiert – ",
         {
           "tag": "a",
           "link": "install",
@@ -487,7 +487,7 @@
       "hero.ctaReleases": "Releases sur GitHub",
       "hero.ctaSource": "Code source sur GitHub",
       "hero.note": [
-        "La version 0.1.2 est une publication précoce : la version macOS est testée, les paquets Windows et Linux n’ont pas encore été utilisés sur de vraies machines. L’app macOS est signée et notarisée par Apple, les paquets Windows et Linux ne sont pas signés – ",
+        "La version 0.1.3 est une publication précoce : la version macOS est testée, les paquets Windows et Linux n’ont pas encore été utilisés sur de vraies machines. L’app macOS est signée et notarisée par Apple, les paquets Windows et Linux ne sont pas signés – ",
         {
           "tag": "a",
           "link": "install",
@@ -707,7 +707,7 @@
       "hero.ctaReleases": "Versiones en GitHub",
       "hero.ctaSource": "Código fuente en GitHub",
       "hero.note": [
-        "La versión 0.1.2 es una publicación temprana: está probada en macOS; los paquetes para Windows y Linux aún no se han usado en equipos reales. La app de macOS está firmada y notarizada por Apple; los paquetes para Windows y Linux no están firmados: ",
+        "La versión 0.1.3 es una publicación temprana: está probada en macOS; los paquetes para Windows y Linux aún no se han usado en equipos reales. La app de macOS está firmada y notarizada por Apple; los paquetes para Windows y Linux no están firmados: ",
         {
           "tag": "a",
           "link": "install",
@@ -927,7 +927,7 @@
       "hero.ctaReleases": "Wydania na GitHubie",
       "hero.ctaSource": "Kod źródłowy na GitHubie",
       "hero.note": [
-        "Wersja 0.1.2 to wczesne wydanie: wersja dla macOS jest przetestowana, pakietów dla Windows i Linuksa nikt jeszcze nie używał na prawdziwych komputerach. Aplikacja dla macOS jest podpisana i notaryzowana przez Apple, pakiety dla Windows i Linuksa nie są podpisane – ",
+        "Wersja 0.1.3 to wczesne wydanie: wersja dla macOS jest przetestowana, pakietów dla Windows i Linuksa nikt jeszcze nie używał na prawdziwych komputerach. Aplikacja dla macOS jest podpisana i notaryzowana przez Apple, pakiety dla Windows i Linuksa nie są podpisane – ",
         {
           "tag": "a",
           "link": "install",
@@ -1148,7 +1148,7 @@
       "hero.ctaReleases": "Релизы на GitHub",
       "hero.ctaSource": "Исходный код на GitHub",
       "hero.note": [
-        "Версия 0.1.2 — ранний выпуск: в macOS приложение проверено, пакеты для Windows и Linux на реальных компьютерах ещё не использовались. Приложение для macOS подписано и нотаризовано Apple, пакеты для Windows и Linux не подписаны — ",
+        "Версия 0.1.3 — ранний выпуск: в macOS приложение проверено, пакеты для Windows и Linux на реальных компьютерах ещё не использовались. Приложение для macOS подписано и нотаризовано Apple, пакеты для Windows и Linux не подписаны — ",
         {
           "tag": "a",
           "link": "install",
