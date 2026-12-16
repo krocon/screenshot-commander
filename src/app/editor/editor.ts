@@ -591,6 +591,7 @@ export class Editor {
   }
 
   protected clear(): void {
+    this.stage()?.commitText();
     this.doc.clear();
     this.ui.selectedId.set(null);
   }

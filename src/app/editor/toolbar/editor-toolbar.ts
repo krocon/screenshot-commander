@@ -36,9 +36,10 @@ const COLOR_LABELS: Readonly<Record<PaletteId, keyof Messages & `color${string}`
 };
 
 /**
- * The single toolbar of the editor. Tools, the four inks and "Copy" are
- * always visible; text size and marker opacity appear only while they apply.
- * It renders state and emits intentions – the editor decides what they do.
+ * The single toolbar of the editor. Tools, the four inks, "Clear" and "Copy"
+ * are always visible; text size and marker opacity appear only while they
+ * apply. It renders state and emits intentions – the editor decides what they
+ * do.
  */
 @Component({
   selector: 'app-editor-toolbar',
@@ -172,13 +173,13 @@ const COLOR_LABELS: Readonly<Record<PaletteId, keyof Messages & `color${string}`
       </button>
       <button
         type="button"
-        class="tool"
-        [attr.aria-label]="t().clear"
-        [title]="t().clear"
+        class="clear"
+        [title]="t().clearAll"
         [disabled]="!enabled() || doc.isEmpty()"
         (click)="clear.emit()"
       >
-        <app-icon name="trash" />
+        <app-icon name="trash" [size]="18" />
+        <span>{{ t().clear }}</span>
       </button>
     </div>
 
@@ -346,6 +347,34 @@ const COLOR_LABELS: Readonly<Record<PaletteId, keyof Messages & `color${string}`
     .opacity {
       width: 84px;
       accent-color: var(--accent);
+    }
+
+    .clear {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-block-size: 32px;
+      margin-inline-start: 4px;
+      padding: 0 11px 0 9px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--chrome-raised);
+      color: var(--ink);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    @media (hover: hover) {
+      .clear:not(:disabled):hover {
+        border-color: var(--danger);
+        background: var(--danger-surface);
+        color: var(--danger);
+      }
+    }
+    .clear:not(:disabled):active {
+      border-color: var(--danger);
+      background: var(--danger-surface);
+      color: var(--danger);
+      transform: translateY(0.5px);
     }
 
     .copy {

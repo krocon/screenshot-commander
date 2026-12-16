@@ -42,6 +42,7 @@ describe('Editor', () => {
   const layer = () => root().querySelector<SVGSVGElement>('svg.layer')!;
   const button = (label: string) =>
     root().querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+  const clearButton = () => root().querySelector<HTMLButtonElement>('button.clear')!;
   const copyButton = () => root().querySelector<HTMLButtonElement>('button.copy')!;
   const toast = () => root().querySelector('.toast')?.textContent?.trim() ?? null;
   const arrows = () => doc.annotations().filter((a): a is ArrowAnnotation => a.type === 'arrow');
@@ -110,6 +111,7 @@ describe('Editor', () => {
     });
 
     it('disables everything that needs a screenshot, but not capture and settings', () => {
+      expect(clearButton().disabled).toBe(true);
       expect(copyButton().disabled).toBe(true);
       expect(button('Pfeil').disabled).toBe(true);
       expect(button('Als PNG speichern').disabled).toBe(true);
@@ -330,12 +332,18 @@ describe('Editor', () => {
     });
 
     it('removes all annotations at once, and brings them back with undo', async () => {
+      expect(clearButton().disabled).toBe(true);
+      expect(clearButton().textContent?.trim()).toBe('Leeren');
+      expect(clearButton().title).toBe('Alle Markierungen entfernen');
+      expect(clearButton().querySelector('app-icon')).not.toBeNull();
+
       await drawArrow();
       await drawArrow([50, 50], [150, 60]);
-      button('Alle Markierungen entfernen').click();
+      expect(clearButton().disabled).toBe(false);
+      clearButton().click();
       await settle();
       expect(doc.isEmpty()).toBe(true);
-      expect(button('Alle Markierungen entfernen').disabled).toBe(true);
+      expect(clearButton().disabled).toBe(true);
       await key('z', { metaKey: true });
       expect(doc.annotations()).toHaveLength(2);
     });
@@ -564,6 +572,7 @@ describe('Editor', () => {
         await settle();
 
         expect(backend.callsTo('updateSettings')).toEqual([[{ ...TEST_SETTINGS, language: 'fr' }]]);
+        expect(clearButton().textContent).toContain('Effacer');
         expect(copyButton().textContent).toContain('Copier');
         expect(button('Surligneur')).not.toBeNull();
         expect(document.documentElement.lang).toBe('fr');

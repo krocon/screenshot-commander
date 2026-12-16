@@ -23,6 +23,7 @@ export interface Messages {
   readonly undo: string;
   readonly redo: string;
   readonly clear: string;
+  readonly clearAll: string;
   readonly copy: string;
   readonly copied: string;
   readonly save: string;
