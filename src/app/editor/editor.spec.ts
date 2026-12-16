@@ -43,6 +43,7 @@ describe('Editor', () => {
   const button = (label: string) =>
     root().querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
   const clearButton = () => root().querySelector<HTMLButtonElement>('button.clear')!;
+  const newShotButton = () => root().querySelector<HTMLButtonElement>('button.new-shot')!;
   const copyButton = () => root().querySelector<HTMLButtonElement>('button.copy')!;
   const toast = () => root().querySelector('.toast')?.textContent?.trim() ?? null;
   const arrows = () => doc.annotations().filter((a): a is ArrowAnnotation => a.type === 'arrow');
@@ -115,7 +116,7 @@ describe('Editor', () => {
       expect(copyButton().disabled).toBe(true);
       expect(button('Pfeil').disabled).toBe(true);
       expect(button('Als PNG speichern').disabled).toBe(true);
-      expect(button('Neuer Screenshot').disabled).toBe(false);
+      expect(newShotButton().disabled).toBe(false);
       expect(button('Einstellungen').disabled).toBe(false);
     });
 
@@ -184,6 +185,8 @@ describe('Editor', () => {
         ['Text', 'text'],
         ['Textmarker', 'highlight'],
         ['Freihandlinie', 'pen'],
+        ['Kreuz', 'cross'],
+        ['Linie', 'line'],
         ['Auswählen', 'select'],
         ['Pfeil', 'arrow'],
       ] as const) {
@@ -201,7 +204,78 @@ describe('Editor', () => {
       const order = [...tools.children].map((child) =>
         child.classList.contains('separator') ? '|' : child.getAttribute('aria-label'),
       );
-      expect(order).toEqual(['Auswählen', '|', 'Text', 'Textmarker', 'Pfeil', 'Freihandlinie']);
+      expect(order).toEqual([
+        'Auswählen',
+        '|',
+        'Text',
+        'Textmarker',
+        'Pfeil',
+        'Freihandlinie',
+        'Kreuz',
+        'Linie',
+      ]);
+    });
+
+    it('places Settings left of Undo, shows icon-only Clear, and labels the New button', () => {
+      const toolbarButtons = [
+        ...root().querySelectorAll<HTMLButtonElement>('app-editor-toolbar button'),
+      ];
+      const settingsIndex = toolbarButtons.indexOf(button('Einstellungen'));
+      const undoIndex = toolbarButtons.indexOf(button('Rückgängig'));
+      const clearIndex = toolbarButtons.indexOf(clearButton());
+      const newIndex = toolbarButtons.indexOf(newShotButton());
+      const copyIndex = toolbarButtons.indexOf(copyButton());
+
+      expect(settingsIndex).toBeGreaterThan(-1);
+      expect(settingsIndex).toBeLessThan(undoIndex);
+      expect(undoIndex).toBeLessThan(clearIndex);
+      expect(clearIndex).toBeLessThan(newIndex);
+      expect(newIndex).toBeLessThan(copyIndex);
+
+      expect(clearButton().textContent?.trim()).toBe('');
+      expect(clearButton().getAttribute('aria-label')).toBe('Alle Markierungen entfernen');
+      expect(clearButton().title).toBe('Alle Markierungen entfernen');
+      expect(clearButton().querySelector('app-icon')).not.toBeNull();
+
+      expect(newShotButton().textContent?.trim()).toBe('Neu');
+      expect(newShotButton().title).toContain('Neuer Screenshot');
+      expect(newShotButton().querySelector('app-icon')).not.toBeNull();
+    });
+
+    it('draws crosses and 90° lines with their own line widths via keyboard shortcuts', async () => {
+      await key('x');
+      expect(ui.tool()).toBe('cross');
+      const slider = () => root().querySelector<HTMLInputElement>('input.opacity')!;
+      expect(slider().value).toBe('2');
+
+      drag(layer(), layer(), [100, 80], [200, 140]);
+      await settle();
+      const cross = doc.annotations().at(-1)!;
+      expect(cross).toMatchObject({ type: 'cross', strokeWidth: 4 });
+
+      await key('l');
+      expect(ui.tool()).toBe('line');
+      expect(slider().value).toBe('3');
+
+      drag(layer(), layer(), [100, 100], [220, 118]);
+      await settle();
+      const line = doc.annotations().at(-1)!;
+      expect(line).toMatchObject({
+        type: 'line',
+        x1: 200,
+        y1: 200,
+        x2: 440,
+        y2: 200,
+        strokeWidth: 6,
+      });
+
+      slider().value = '5';
+      slider().dispatchEvent(new Event('input', { bubbles: true }));
+      slider().dispatchEvent(new Event('change', { bubbles: true }));
+      await settle();
+      expect(doc.get(line.id)).toMatchObject({ strokeWidth: 10 });
+      await key('z', { metaKey: true });
+      expect(doc.get(line.id)).toMatchObject({ strokeWidth: 6 });
     });
 
     it('draws freehand lines whose width follows the slider', async () => {
@@ -333,7 +407,7 @@ describe('Editor', () => {
 
     it('removes all annotations at once, and brings them back with undo', async () => {
       expect(clearButton().disabled).toBe(true);
-      expect(clearButton().textContent?.trim()).toBe('Leeren');
+      expect(clearButton().textContent?.trim()).toBe('');
       expect(clearButton().title).toBe('Alle Markierungen entfernen');
       expect(clearButton().querySelector('app-icon')).not.toBeNull();
 
@@ -572,7 +646,7 @@ describe('Editor', () => {
         await settle();
 
         expect(backend.callsTo('updateSettings')).toEqual([[{ ...TEST_SETTINGS, language: 'fr' }]]);
-        expect(clearButton().textContent).toContain('Effacer');
+        expect(newShotButton().textContent?.trim()).toBe('Nouveau');
         expect(copyButton().textContent).toContain('Copier');
         expect(button('Surligneur')).not.toBeNull();
         expect(document.documentElement.lang).toBe('fr');

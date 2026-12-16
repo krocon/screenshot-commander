@@ -2,16 +2,20 @@ import {
   arrowPath,
   boundsOfPoints,
   clampPoint,
+  crossPath,
   distance,
   expandRect,
   handlePoint,
   highlightRadius,
+  linePath,
   oppositeHandle,
   penPath,
   polylineLength,
   rectFromPoints,
   resizeRect,
+  snapOrthogonal,
   snapToAngle,
+  squareRectFromPoints,
 } from './geometry';
 
 /** All coordinate pairs of an SVG path made of M/L/A commands. */
@@ -212,5 +216,44 @@ describe('geometry', () => {
     const diagonal = snapToAngle(origin, { x: 160, y: 150 });
     expect(diagonal.x - origin.x).toBeCloseTo(diagonal.y - origin.y, 5);
     expect(snapToAngle(origin, origin)).toEqual(origin);
+  });
+
+  it('snaps strictly to horizontal or vertical (90°) without overshooting the cursor', () => {
+    const origin = { x: 100, y: 100 };
+    expect(snapOrthogonal(origin, { x: 240, y: 135 })).toEqual({ x: 240, y: 100 });
+    expect(snapOrthogonal(origin, { x: 40, y: 120 })).toEqual({ x: 40, y: 100 });
+    expect(snapOrthogonal(origin, { x: 120, y: 260 })).toEqual({ x: 100, y: 260 });
+    expect(snapOrthogonal(origin, { x: 90, y: 20 })).toEqual({ x: 100, y: 20 });
+    expect(snapOrthogonal(origin, origin)).toEqual(origin);
+  });
+
+  it('builds diagonal X paths and straight line paths, and ignores degenerate shapes', () => {
+    expect(crossPath({ x: 10, y: 20, width: 80, height: 40 })).toBe('M10 20L90 60M90 20L10 60');
+    expect(crossPath({ x: 10, y: 20, width: 0, height: 40 })).toBe('');
+    expect(crossPath({ x: 10, y: 20, width: 80, height: 0 })).toBe('');
+
+    expect(linePath({ x1: 10, y1: 20, x2: 110, y2: 20 })).toBe('M10 20L110 20');
+    expect(linePath({ x1: 10, y1: 20, x2: 10, y2: 20 })).toBe('');
+  });
+
+  it('builds a square clamped to the image bounds', () => {
+    expect(squareRectFromPoints({ x: 100, y: 100 }, { x: 180, y: 130 }, 800, 600)).toEqual({
+      x: 100,
+      y: 100,
+      width: 80,
+      height: 80,
+    });
+    expect(squareRectFromPoints({ x: 100, y: 100 }, { x: 30, y: 80 }, 800, 600)).toEqual({
+      x: 30,
+      y: 30,
+      width: 70,
+      height: 70,
+    });
+    expect(squareRectFromPoints({ x: 760, y: 500 }, { x: 800, y: 590 }, 800, 600)).toEqual({
+      x: 760,
+      y: 500,
+      width: 40,
+      height: 40,
+    });
   });
 });

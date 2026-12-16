@@ -21,13 +21,16 @@ import {
 import { MAX_PEN_WIDTH, MIN_PEN_WIDTH } from '../editor/services/editor-ui';
 import { Icon } from '../shared/icon';
 
-type ColorSetting = 'arrowColor' | 'textColor' | 'highlightColor' | 'penColor';
+type ColorSetting =
+  'arrowColor' | 'textColor' | 'highlightColor' | 'penColor' | 'crossColor' | 'lineColor';
 
 const COLOR_ROWS: readonly { key: ColorSetting; label: keyof Messages & `tool${string}` }[] = [
   { key: 'arrowColor', label: 'toolArrow' },
   { key: 'textColor', label: 'toolText' },
   { key: 'highlightColor', label: 'toolHighlight' },
   { key: 'penColor', label: 'toolPen' },
+  { key: 'crossColor', label: 'toolCross' },
+  { key: 'lineColor', label: 'toolLine' },
 ];
 
 /**
@@ -349,7 +352,7 @@ const COLOR_ROWS: readonly { key: ColorSetting; label: keyof Messages & `tool${s
       place-items: center;
       width: 22px;
       height: 22px;
-      border-radius: 6px;
+      border-radius: 50%;
       background: var(--ink);
       color: transparent;
       box-shadow: inset 0 0 0 1px var(--line);

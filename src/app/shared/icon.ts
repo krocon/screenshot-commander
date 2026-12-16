@@ -20,6 +20,10 @@ const ICONS = {
   pen: {
     d: 'M3.5 16.5l1-4 8.9-8.9a1.7 1.7 0 012.4 0l.6.6a1.7 1.7 0 010 2.4l-8.9 8.9zM11.8 5.2l3 3',
   },
+  // A thin cross for crossing things out.
+  cross: { d: 'M4.5 4.5l11 11M15.5 4.5l-11 11' },
+  // A straight 90° line.
+  line: { d: 'M3 10h14' },
   undo: { d: 'M7 4.5L3.5 8 7 11.5M3.5 8h8.2a4.3 4.3 0 010 8.6H9' },
   redo: { d: 'M13 4.5L16.5 8 13 11.5M16.5 8H8.3a4.3 4.3 0 000 8.6H11' },
   trash: { d: 'M3.5 6h13M8 6V4h4v2M5.5 6l.8 10.5h7.4L14.5 6M8.5 9v4.5M11.5 9v4.5' },

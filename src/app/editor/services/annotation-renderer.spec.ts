@@ -2,13 +2,20 @@ import { FakeMeasurer } from '../../testing/fakes';
 import {
   Annotation,
   ArrowAnnotation,
+  CrossAnnotation,
   HighlightAnnotation,
+  LineAnnotation,
   PenAnnotation,
   TextAnnotation,
 } from '../models/annotation';
-import { arrowPath, penPath } from '../models/geometry';
+import { arrowPath, crossPath, linePath, penPath } from '../models/geometry';
 import { layoutText, textHaloWidth } from '../models/text-layout';
-import { arrowHaloWidth, penHaloWidth, renderAnnotations } from './annotation-renderer';
+import {
+  arrowHaloWidth,
+  penHaloWidth,
+  renderAnnotations,
+  strokeHaloWidth,
+} from './annotation-renderer';
 
 /** Stands in for the browser's Path2D, which jsdom does not have. */
 class FakePath2D {
@@ -116,6 +123,28 @@ const pen: PenAnnotation = {
   strokeWidth: 12,
 };
 
+const cross: CrossAnnotation = {
+  id: 'c',
+  type: 'cross',
+  color: '#F04438',
+  x: 100,
+  y: 80,
+  width: 90,
+  height: 50,
+  strokeWidth: 4,
+};
+
+const straightLine: LineAnnotation = {
+  id: 'l',
+  type: 'line',
+  color: '#16A34A',
+  x1: 60,
+  y1: 200,
+  x2: 260,
+  y2: 200,
+  strokeWidth: 6,
+};
+
 function render(annotations: readonly Annotation[]): Operation[] {
   const context = new RecordingContext();
   renderAnnotations(
@@ -184,6 +213,50 @@ describe('renderAnnotations (export path)', () => {
       }),
     ]);
     expect(penHaloWidth(pen)).toBeGreaterThan(pen.strokeWidth);
+  });
+
+  it('paints a cross as a thin diagonal X over a contrast stroke', () => {
+    const operations = render([cross]);
+    const shape = crossPath(cross);
+    expect(operations).toEqual([
+      expect.objectContaining({
+        op: 'stroke',
+        path: shape,
+        strokeStyle: '#FFFFFF',
+        lineWidth: strokeHaloWidth(cross.strokeWidth),
+        lineCap: 'round',
+        lineJoin: 'round',
+      }),
+      expect.objectContaining({
+        op: 'stroke',
+        path: shape,
+        strokeStyle: '#F04438',
+        lineWidth: 4,
+        lineCap: 'round',
+      }),
+    ]);
+  });
+
+  it('paints a straight line over a contrast stroke', () => {
+    const operations = render([straightLine]);
+    const shape = linePath(straightLine);
+    expect(operations).toEqual([
+      expect.objectContaining({
+        op: 'stroke',
+        path: shape,
+        strokeStyle: '#FFFFFF',
+        lineWidth: strokeHaloWidth(straightLine.strokeWidth),
+        lineCap: 'round',
+        lineJoin: 'round',
+      }),
+      expect.objectContaining({
+        op: 'stroke',
+        path: shape,
+        strokeStyle: '#16A34A',
+        lineWidth: 6,
+        lineCap: 'round',
+      }),
+    ]);
   });
 
   it('paints text at the layout baselines, all outlines before all fills', () => {
@@ -255,5 +328,7 @@ describe('renderAnnotations (export path)', () => {
     expect(render([{ ...highlight, width: 0 }])).toEqual([]);
     expect(render([{ ...arrow, x2: arrow.x1, y2: arrow.y1 }])).toEqual([]);
     expect(render([{ ...pen, points: [pen.points[0]] }])).toEqual([]);
+    expect(render([{ ...cross, width: 0 }])).toEqual([]);
+    expect(render([{ ...straightLine, x2: straightLine.x1, y2: straightLine.y1 }])).toEqual([]);
   });
 });

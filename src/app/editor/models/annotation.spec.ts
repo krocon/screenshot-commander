@@ -1,7 +1,9 @@
 import {
   Annotation,
   ArrowAnnotation,
+  CrossAnnotation,
   HighlightAnnotation,
+  LineAnnotation,
   PenAnnotation,
   TextAnnotation,
   inPaintOrder,
@@ -52,6 +54,28 @@ const pen = (id: string): PenAnnotation => ({
   strokeWidth: 6,
 });
 
+const cross = (id: string): CrossAnnotation => ({
+  id,
+  type: 'cross',
+  color: '#F04438',
+  x: 10,
+  y: 20,
+  width: 60,
+  height: 40,
+  strokeWidth: 4,
+});
+
+const line = (id: string): LineAnnotation => ({
+  id,
+  type: 'line',
+  color: '#171717',
+  x1: 10,
+  y1: 20,
+  x2: 110,
+  y2: 20,
+  strokeWidth: 6,
+});
+
 describe('annotation model', () => {
   it('orders layers highlight < arrow < text and keeps creation order inside a layer', () => {
     const list: Annotation[] = [
@@ -65,9 +89,17 @@ describe('annotation model', () => {
     expect(inPaintOrder(list).map((a) => a.id)).toEqual(['h1', 'h2', 'a1', 'a2', 't1', 't2']);
   });
 
-  it('keeps freehand lines and arrows in one layer, between highlights and text', () => {
-    const list: Annotation[] = [text('t1'), pen('p1'), arrow('a1'), highlight('h1'), pen('p2')];
-    expect(inPaintOrder(list).map((a) => a.id)).toEqual(['h1', 'p1', 'a1', 'p2', 't1']);
+  it('keeps freehand lines, crosses, straight lines and arrows in one layer, between highlights and text', () => {
+    const list: Annotation[] = [
+      text('t1'),
+      pen('p1'),
+      cross('c1'),
+      arrow('a1'),
+      highlight('h1'),
+      line('l1'),
+      pen('p2'),
+    ];
+    expect(inPaintOrder(list).map((a) => a.id)).toEqual(['h1', 'p1', 'c1', 'a1', 'l1', 'p2', 't1']);
   });
 
   it('does not modify the list it orders', () => {
@@ -93,6 +125,14 @@ describe('annotation model', () => {
         { x: 45, y: 15 },
         { x: 75, y: 10 },
       ],
+    });
+    expect(translate(cross('c'), 5, -10)).toEqual({ ...cross('c'), x: 15, y: 10 });
+    expect(translate(line('l'), 5, -10)).toEqual({
+      ...line('l'),
+      x1: 15,
+      y1: 10,
+      x2: 115,
+      y2: 10,
     });
   });
 

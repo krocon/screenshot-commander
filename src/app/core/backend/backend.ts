@@ -47,6 +47,8 @@ export interface Settings {
   readonly penColor: string;
   /** Width of freehand lines in CSS pixels at 100 % zoom. */
   readonly penWidth: number;
+  readonly crossColor: string;
+  readonly lineColor: string;
   /** `auto` (follow the system) or one of the supported language codes. */
   readonly language: string;
   readonly closeAfterCopy: boolean;

@@ -26,6 +26,8 @@ const TOOLS: readonly ToolButton[] = [
   { tool: 'highlight', icon: 'highlight', label: 'toolHighlight', key: 'H' },
   { tool: 'arrow', icon: 'arrow', label: 'toolArrow', key: 'A' },
   { tool: 'pen', icon: 'pen', label: 'toolPen', key: 'P' },
+  { tool: 'cross', icon: 'cross', label: 'toolCross', key: 'X' },
+  { tool: 'line', icon: 'line', label: 'toolLine', key: 'L' },
 ];
 
 const COLOR_LABELS: Readonly<Record<PaletteId, keyof Messages & `color${string}`>> = {
@@ -36,15 +38,16 @@ const COLOR_LABELS: Readonly<Record<PaletteId, keyof Messages & `color${string}`
 };
 
 /**
- * The single toolbar of the editor. Tools, the four inks, "Clear" and "Copy"
- * are always visible; text size and marker opacity appear only while they
- * apply. It renders state and emits intentions – the editor decides what they
- * do.
+ * The single toolbar of the editor. Tools, the four inks, "New" and "Copy"
+ * are always visible; text size, marker opacity and line width appear only
+ * while they apply. It renders state and emits intentions – the editor decides
+ * what they do.
  */
 @Component({
   selector: 'app-editor-toolbar',
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { role: 'toolbar' },
   template: `
     <div class="group tools" role="radiogroup" [attr.aria-label]="t().toolSelect">
       @for (button of tools; track button.tool; let first = $first) {
@@ -129,26 +132,42 @@ const COLOR_LABELS: Readonly<Record<PaletteId, keyof Messages & `color${string}`
           />
           <span class="value">{{ opacityPercent() }} %</span>
         }
-        @case ('pen') {
-          <input
-            type="range"
-            class="opacity"
-            [min]="minPenWidth"
-            [max]="maxPenWidth"
-            step="1"
-            [value]="penWidth()"
-            [attr.aria-label]="t().lineWidth"
-            [title]="t().lineWidth"
-            [disabled]="!enabled()"
-            (input)="onPenWidthInput($event)"
-            (change)="penWidthCommitted.emit()"
-          />
-          <span class="value">{{ penWidth() }} px</span>
+        @default {
+          @if (isStrokeTarget()) {
+            <input
+              type="range"
+              class="opacity"
+              [min]="minStrokeWidth"
+              [max]="maxStrokeWidth"
+              step="1"
+              [value]="strokeWidth()"
+              [attr.aria-label]="t().lineWidth"
+              [title]="t().lineWidth"
+              [disabled]="!enabled()"
+              (input)="onStrokeWidthInput($event)"
+              (change)="strokeWidthCommitted.emit()"
+            />
+            <span class="value">{{ strokeWidth() }} px</span>
+          }
         }
       }
     </div>
 
     <span class="spacer"></span>
+
+    <div class="group">
+      <button
+        type="button"
+        class="tool"
+        [class.active]="settingsOpen()"
+        [attr.aria-label]="t().settings"
+        [attr.aria-expanded]="settingsOpen()"
+        [title]="t().settings"
+        (click)="settingsToggled.emit()"
+      >
+        <app-icon name="settings" />
+      </button>
+    </div>
 
     <div class="group">
       <button
@@ -173,13 +192,13 @@ const COLOR_LABELS: Readonly<Record<PaletteId, keyof Messages & `color${string}`
       </button>
       <button
         type="button"
-        class="clear"
+        class="tool clear"
+        [attr.aria-label]="t().clearAll"
         [title]="t().clearAll"
         [disabled]="!enabled() || doc.isEmpty()"
         (click)="clear.emit()"
       >
-        <app-icon name="trash" [size]="18" />
-        <span>{{ t().clear }}</span>
+        <app-icon name="trash" />
       </button>
     </div>
 
@@ -194,25 +213,9 @@ const COLOR_LABELS: Readonly<Record<PaletteId, keyof Messages & `color${string}`
       >
         <app-icon name="save" />
       </button>
-      <button
-        type="button"
-        class="tool"
-        [attr.aria-label]="t().newShot"
-        [title]="newShotTitle()"
-        (click)="newShot.emit()"
-      >
-        <app-icon name="capture" />
-      </button>
-      <button
-        type="button"
-        class="tool"
-        [class.active]="settingsOpen()"
-        [attr.aria-label]="t().settings"
-        [attr.aria-expanded]="settingsOpen()"
-        [title]="t().settings"
-        (click)="settingsToggled.emit()"
-      >
-        <app-icon name="settings" />
+      <button type="button" class="new-shot" [title]="newShotTitle()" (click)="newShot.emit()">
+        <app-icon name="capture" [size]="18" />
+        <span>{{ t().newShotLabel }}</span>
       </button>
     </div>
 
@@ -265,16 +268,26 @@ const COLOR_LABELS: Readonly<Record<PaletteId, keyof Messages & `color${string}`
     .tool {
       display: grid;
       place-items: center;
-      width: 34px;
-      height: 32px;
+      min-inline-size: 34px;
+      min-block-size: 32px;
       border-radius: var(--radius);
       color: var(--ink);
     }
-    .tool:not(:disabled):hover {
-      background: var(--hover);
+    @media (hover: hover) {
+      .tool:not(:disabled):hover {
+        background: var(--hover);
+      }
+      .tool.clear:not(:disabled):hover {
+        background: var(--danger-surface);
+        color: var(--danger);
+      }
     }
     .tool:not(:disabled):active {
       background: var(--pressed);
+    }
+    .tool.clear:not(:disabled):active {
+      background: var(--danger-surface);
+      color: var(--danger);
     }
     /* The chosen tool is an inverted block: unmistakable at a glance. */
     .tool.active,
@@ -294,7 +307,7 @@ const COLOR_LABELS: Readonly<Record<PaletteId, keyof Messages & `color${string}`
       place-items: center;
       width: 28px;
       height: 28px;
-      border-radius: 8px;
+      border-radius: 50%;
       background: var(--ink);
       color: transparent;
       box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
@@ -326,7 +339,7 @@ const COLOR_LABELS: Readonly<Record<PaletteId, keyof Messages & `color${string}`
       gap: 4px;
     }
     .step {
-      width: 30px;
+      min-inline-size: 30px;
     }
     .letter {
       font-weight: 700;
@@ -349,7 +362,7 @@ const COLOR_LABELS: Readonly<Record<PaletteId, keyof Messages & `color${string}`
       accent-color: var(--accent);
     }
 
-    .clear {
+    .new-shot {
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -364,16 +377,12 @@ const COLOR_LABELS: Readonly<Record<PaletteId, keyof Messages & `color${string}`
       white-space: nowrap;
     }
     @media (hover: hover) {
-      .clear:not(:disabled):hover {
-        border-color: var(--danger);
-        background: var(--danger-surface);
-        color: var(--danger);
+      .new-shot:not(:disabled):hover {
+        background: color-mix(in srgb, var(--chrome-raised), var(--ink) 6%);
       }
     }
-    .clear:not(:disabled):active {
-      border-color: var(--danger);
-      background: var(--danger-surface);
-      color: var(--danger);
+    .new-shot:not(:disabled):active {
+      background: color-mix(in srgb, var(--chrome-raised), var(--ink) 12%);
       transform: translateY(0.5px);
     }
 
@@ -408,8 +417,8 @@ export class EditorToolbar {
   /** Text size in CSS pixels at 100 % zoom. */
   readonly fontSize = input(24);
   readonly opacity = input(0.4);
-  /** Freehand line width in CSS pixels at 100 % zoom. */
-  readonly penWidth = input(6);
+  /** Line width in CSS pixels at 100 % zoom (pen, cross or line). */
+  readonly strokeWidth = input(6);
   /** `⌘` or `Ctrl+`. */
   readonly modifier = input('Ctrl+');
   /** The global capture shortcut, already formatted, or `null`. */
@@ -420,8 +429,8 @@ export class EditorToolbar {
   readonly fontStepped = output<1 | -1>();
   readonly opacityPicked = output<number>();
   readonly opacityCommitted = output<void>();
-  readonly penWidthPicked = output<number>();
-  readonly penWidthCommitted = output<void>();
+  readonly strokeWidthPicked = output<number>();
+  readonly strokeWidthCommitted = output<void>();
   readonly undo = output<void>();
   readonly redo = output<void>();
   readonly clear = output<void>();
@@ -440,9 +449,13 @@ export class EditorToolbar {
   protected readonly colorLabels = COLOR_LABELS;
   protected readonly minOpacity = MIN_HIGHLIGHT_OPACITY * 100;
   protected readonly maxOpacity = MAX_HIGHLIGHT_OPACITY * 100;
-  protected readonly minPenWidth = MIN_PEN_WIDTH;
-  protected readonly maxPenWidth = MAX_PEN_WIDTH;
+  protected readonly minStrokeWidth = MIN_PEN_WIDTH;
+  protected readonly maxStrokeWidth = MAX_PEN_WIDTH;
 
+  protected readonly isStrokeTarget = computed(() => {
+    const target = this.styleTarget();
+    return target === 'pen' || target === 'cross' || target === 'line';
+  });
   protected readonly opacityPercent = computed(() => Math.round(this.opacity() * 100));
   protected readonly redoKeys = computed(() =>
     this.modifier() === '⌘' ? '⇧⌘Z' : `${this.modifier()}Y`,
@@ -457,8 +470,8 @@ export class EditorToolbar {
     return haloColor(color);
   }
 
-  protected onPenWidthInput(event: Event): void {
-    this.penWidthPicked.emit(Number((event.target as HTMLInputElement).value));
+  protected onStrokeWidthInput(event: Event): void {
+    this.strokeWidthPicked.emit(Number((event.target as HTMLInputElement).value));
   }
 
   protected onOpacityInput(event: Event): void {

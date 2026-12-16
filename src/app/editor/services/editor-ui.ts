@@ -27,12 +27,16 @@ export const ARROW_WIDTH = 5;
 
 /** Freehand line width on screen at 100 % zoom, in CSS pixels. */
 export const DEFAULT_PEN_WIDTH = 6;
+/** Thin cross line width on screen at 100 % zoom, in CSS pixels. */
+export const DEFAULT_CROSS_WIDTH = 2;
+/** Simple 90° line width on screen at 100 % zoom, in CSS pixels. */
+export const DEFAULT_LINE_WIDTH = 3;
 export const MIN_PEN_WIDTH = 2;
 export const MAX_PEN_WIDTH = 24;
 
-export function clampPenWidth(width: number): number {
+export function clampPenWidth(width: number, fallback = DEFAULT_PEN_WIDTH): number {
   if (!Number.isFinite(width)) {
-    return DEFAULT_PEN_WIDTH;
+    return fallback;
   }
   return Math.round(Math.min(Math.max(width, MIN_PEN_WIDTH), MAX_PEN_WIDTH));
 }
@@ -52,12 +56,18 @@ export class EditorUi {
   readonly colors = signal<Readonly<Record<AnnotationType, string>>>({
     arrow: DEFAULT_COLOR,
     pen: DEFAULT_COLOR,
+    cross: DEFAULT_COLOR,
+    line: DEFAULT_COLOR,
     text: DEFAULT_COLOR,
     highlight: DEFAULT_HIGHLIGHT_COLOR,
   });
   readonly highlightOpacity = signal(DEFAULT_HIGHLIGHT_OPACITY);
   /** Width of new freehand lines, in CSS pixels at 100 % zoom. */
   readonly penWidth = signal(DEFAULT_PEN_WIDTH);
+  /** Width of new crosses, in CSS pixels at 100 % zoom. */
+  readonly crossWidth = signal(DEFAULT_CROSS_WIDTH);
+  /** Width of new straight lines, in CSS pixels at 100 % zoom. */
+  readonly lineWidth = signal(DEFAULT_LINE_WIDTH);
   /** Text size of new texts, in CSS pixels at 100 % zoom. */
   readonly fontSize = signal(DEFAULT_FONT_SIZE);
 
@@ -66,6 +76,8 @@ export class EditorUi {
     this.colors.set({
       arrow: normalizeColor(settings.arrowColor),
       pen: normalizeColor(settings.penColor),
+      cross: normalizeColor(settings.crossColor),
+      line: normalizeColor(settings.lineColor),
       text: normalizeColor(settings.textColor),
       highlight: normalizeColor(settings.highlightColor, DEFAULT_HIGHLIGHT_COLOR),
     });

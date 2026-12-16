@@ -35,6 +35,8 @@ export const TEST_SETTINGS: Settings = {
   highlightOpacity: 0.4,
   penColor: '#F04438',
   penWidth: 6,
+  crossColor: '#F04438',
+  lineColor: '#F04438',
   language: 'auto',
   closeAfterCopy: false,
 };

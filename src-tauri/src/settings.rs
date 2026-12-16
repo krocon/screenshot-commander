@@ -39,6 +39,8 @@ pub struct Settings {
     pub pen_color: String,
     /// Width of freehand lines in logical pixels.
     pub pen_width: f64,
+    pub cross_color: String,
+    pub line_color: String,
     /// `auto` (follow the system) or a language code such as `de`.
     pub language: String,
     /// Hide the editor after a successful copy.
@@ -56,6 +58,8 @@ impl Default for Settings {
             highlight_opacity: DEFAULT_HIGHLIGHT_OPACITY,
             pen_color: COLOR_RED.to_owned(),
             pen_width: DEFAULT_PEN_WIDTH,
+            cross_color: COLOR_RED.to_owned(),
+            line_color: COLOR_RED.to_owned(),
             language: crate::i18n::AUTO.to_owned(),
             close_after_copy: false,
         }
@@ -82,6 +86,8 @@ impl Settings {
             (&mut self.text_color, defaults.text_color),
             (&mut self.highlight_color, defaults.highlight_color),
             (&mut self.pen_color, defaults.pen_color),
+            (&mut self.cross_color, defaults.cross_color),
+            (&mut self.line_color, defaults.line_color),
         ] {
             *color = normalize_color(color).unwrap_or(fallback);
         }
@@ -193,6 +199,8 @@ mod tests {
         assert!(!settings.close_after_copy);
         assert_eq!(settings.save_directory, None);
         assert_eq!(settings.pen_color, "#F04438");
+        assert_eq!(settings.cross_color, "#F04438");
+        assert_eq!(settings.line_color, "#F04438");
         // Thick enough to be seen at a glance.
         assert!(settings.pen_width >= 5.0);
         assert_eq!(settings.language, "auto");
@@ -209,6 +217,8 @@ mod tests {
             highlight_opacity: 7.0,
             pen_color: "blue".into(),
             pen_width: 500.0,
+            cross_color: "orange".into(),
+            line_color: "#16a34a".into(),
             language: "Klingon".into(),
             close_after_copy: true,
         }
@@ -222,6 +232,8 @@ mod tests {
         assert_eq!(settings.highlight_opacity, MAX_HIGHLIGHT_OPACITY);
         assert_eq!(settings.pen_color, COLOR_RED);
         assert_eq!(settings.pen_width, MAX_PEN_WIDTH);
+        assert_eq!(settings.cross_color, COLOR_RED);
+        assert_eq!(settings.line_color, "#16A34A");
         assert_eq!(settings.language, "auto");
         assert!(settings.close_after_copy);
     }

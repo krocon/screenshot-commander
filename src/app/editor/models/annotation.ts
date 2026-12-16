@@ -6,7 +6,7 @@
  * and is independent of how large the editor happens to show the picture.
  */
 
-export type AnnotationType = 'text' | 'highlight' | 'arrow' | 'pen';
+export type AnnotationType = 'text' | 'highlight' | 'arrow' | 'pen' | 'cross' | 'line';
 
 interface AnnotationBase {
   readonly id: string;
@@ -60,17 +60,45 @@ export interface PenPoint {
   readonly y: number;
 }
 
-export type Annotation = TextAnnotation | HighlightAnnotation | ArrowAnnotation | PenAnnotation;
+/** A thin diagonal cross for quickly crossing something out. */
+export interface CrossAnnotation extends AnnotationBase {
+  readonly type: 'cross';
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly strokeWidth: number;
+}
+
+/** A straight horizontal or vertical (90°) line. */
+export interface LineAnnotation extends AnnotationBase {
+  readonly type: 'line';
+  readonly x1: number;
+  readonly y1: number;
+  readonly x2: number;
+  readonly y2: number;
+  readonly strokeWidth: number;
+}
+
+export type Annotation =
+  | TextAnnotation
+  | HighlightAnnotation
+  | ArrowAnnotation
+  | PenAnnotation
+  | CrossAnnotation
+  | LineAnnotation;
 
 /**
- * Stacking order. Highlights lie at the bottom like real marker ink, arrows
- * and freehand lines go over them and text always stays readable on top.
- * Within a layer the newer object is in front.
+ * Stacking order. Highlights lie at the bottom like real marker ink, arrows,
+ * crosses, lines and freehand strokes go over them and text always stays
+ * readable on top. Within a layer the newer object is in front.
  */
 const LAYER: Readonly<Record<AnnotationType, number>> = {
   highlight: 0,
   arrow: 1,
   pen: 1,
+  cross: 1,
+  line: 1,
   text: 2,
 };
 
@@ -85,6 +113,7 @@ export function inPaintOrder(annotations: readonly Annotation[]): Annotation[] {
 export function translate<T extends Annotation>(annotation: T, dx: number, dy: number): T {
   switch (annotation.type) {
     case 'arrow':
+    case 'line':
       return {
         ...annotation,
         x1: annotation.x1 + dx,

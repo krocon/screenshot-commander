@@ -77,7 +77,7 @@ pub fn resolve_selection(
 /// Space the editor needs around the screenshot, in logical units.
 pub const EDITOR_TOOLBAR_HEIGHT: f64 = 52.0;
 pub const EDITOR_PADDING: f64 = 24.0;
-pub const EDITOR_MIN_WIDTH: f64 = 980.0;
+pub const EDITOR_MIN_WIDTH: f64 = 1040.0;
 pub const EDITOR_MIN_HEIGHT: f64 = 440.0;
 
 /// Logical inner size of the editor window so that the screenshot is shown at

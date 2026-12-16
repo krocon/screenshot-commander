@@ -14,9 +14,9 @@
       {
         "label": "main",
         "title": "Screenshot Commander",
-        "width": 1000,
+        "width": 1060,
         "height": 540,
-        "minWidth": 980,
+        "minWidth": 1040,
         "minHeight": 440,
         "resizable": true,
         "visible": false,

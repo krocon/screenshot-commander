@@ -15,6 +15,8 @@ export interface Messages {
   readonly toolHighlight: string;
   readonly toolArrow: string;
   readonly toolPen: string;
+  readonly toolCross: string;
+  readonly toolLine: string;
   readonly colorRed: string;
   readonly colorGreen: string;
   readonly colorYellow: string;
@@ -22,13 +24,13 @@ export interface Messages {
   readonly colors: string;
   readonly undo: string;
   readonly redo: string;
-  readonly clear: string;
   readonly clearAll: string;
   readonly copy: string;
   readonly copied: string;
   readonly save: string;
   readonly saved: string;
   readonly newShot: string;
+  readonly newShotLabel: string;
   readonly settings: string;
   readonly fontSmaller: string;
   readonly fontLarger: string;

@@ -3,7 +3,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FakeMeasurer, RETINA_SHOT, click, drag, pointer } from '../../testing/fakes';
 import {
   ArrowAnnotation,
+  CrossAnnotation,
   HighlightAnnotation,
+  LineAnnotation,
   PenAnnotation,
   TextAnnotation,
 } from '../models/annotation';
@@ -280,6 +282,153 @@ describe('AnnotationStage', () => {
       ]);
       await render();
       expect(only<PenAnnotation>('pen').points.at(-1)).toEqual({ x: 800, y: 600 });
+    });
+  });
+
+  describe('crosses', () => {
+    beforeEach(() => ui.tool.set('cross'));
+
+    it('are drawn as a thin red diagonal X with resize handles', async () => {
+      drag(layer, layer, [100, 80], [200, 120]);
+      await render();
+
+      const cross = only<CrossAnnotation>('cross');
+      expect(cross).toMatchObject({
+        x: 200,
+        y: 160,
+        width: 200,
+        height: 80,
+        color: '#F04438',
+        // Thin 2 CSS px stroke -> 4 image px on a 2x screenshot.
+        strokeWidth: 4,
+      });
+      expect(ui.selectedId()).toBe(cross.id);
+      const paths = layer.querySelectorAll('[data-type="cross"] path');
+      expect(paths).toHaveLength(3);
+      expect(paths[1].getAttribute('stroke')).toBe('#F04438');
+      expect(paths[1].getAttribute('stroke-width')).toBe('4');
+      expect(paths[1].getAttribute('d')).toBe('M200 160L400 240M400 160L200 240');
+      expect(root().querySelectorAll('[data-handle]')).toHaveLength(8);
+    });
+
+    it('are not created by a click or a flat drag', async () => {
+      click(layer, layer, 100, 100);
+      drag(layer, layer, [100, 100], [200, 100]);
+      await render();
+      expect(doc.isEmpty()).toBe(true);
+      expect(doc.canUndo()).toBe(false);
+    });
+
+    it('draw a square X while Shift is held', async () => {
+      drag(layer, layer, [100, 100], [180, 130], { shiftKey: true });
+      await render();
+      const cross = only<CrossAnnotation>('cross');
+      expect(cross).toMatchObject({ x: 200, y: 200, width: 160, height: 160 });
+    });
+
+    it('can be moved and resized via handles as single undo steps', async () => {
+      drag(layer, layer, [100, 100], [180, 140]);
+      await render();
+      const id = only<CrossAnnotation>('cross').id;
+
+      drag(handle('se'), layer, [180, 140], [220, 170]);
+      await render();
+      expect(doc.get(id)).toMatchObject({ x: 200, y: 200, width: 240, height: 140 });
+
+      ui.tool.set('select');
+      await render();
+      drag(node(id), layer, [150, 130], [170, 150]);
+      await render();
+      expect(doc.get(id)).toMatchObject({ x: 240, y: 240, width: 240, height: 140 });
+
+      doc.undo();
+      expect(doc.get(id)).toMatchObject({ x: 200, y: 200, width: 240, height: 140 });
+      doc.undo();
+      expect(doc.get(id)).toMatchObject({ x: 200, y: 200, width: 160, height: 80 });
+    });
+
+    it('stay inside the picture', async () => {
+      drag(layer, layer, [350, 250], [900, 900]);
+      await render();
+      expect(only<CrossAnnotation>('cross')).toMatchObject({
+        x: 700,
+        y: 500,
+        width: 100,
+        height: 100,
+      });
+    });
+  });
+
+  describe('straight lines', () => {
+    beforeEach(() => ui.tool.set('line'));
+
+    it('always snap horizontally when dragged wider than tall', async () => {
+      drag(layer, layer, [100, 100], [220, 125]);
+      await render();
+
+      const line = only<LineAnnotation>('line');
+      expect(line).toMatchObject({
+        x1: 200,
+        y1: 200,
+        x2: 440,
+        y2: 200,
+        color: '#F04438',
+        // 3 CSS px stroke -> 6 image px on a 2x screenshot.
+        strokeWidth: 6,
+      });
+      expect(ui.selectedId()).toBe(line.id);
+      const paths = layer.querySelectorAll('[data-type="line"] path');
+      expect(paths).toHaveLength(3);
+      expect(paths[1].getAttribute('d')).toBe('M200 200L440 200');
+      expect(root().querySelectorAll('[data-handle]')).toHaveLength(2);
+    });
+
+    it('always snap vertically when dragged taller than wide', async () => {
+      drag(layer, layer, [100, 80], [120, 210]);
+      await render();
+
+      const line = only<LineAnnotation>('line');
+      expect(line).toMatchObject({ x1: 200, y1: 160, x2: 200, y2: 420 });
+    });
+
+    it('are not created by a click or a tiny drag', async () => {
+      click(layer, layer, 100, 100);
+      drag(layer, layer, [100, 100], [104, 102]);
+      await render();
+      expect(doc.isEmpty()).toBe(true);
+      expect(doc.canUndo()).toBe(false);
+    });
+
+    it('stay 90° when reshaped by dragging an endpoint handle', async () => {
+      drag(layer, layer, [100, 100], [200, 110]);
+      await render();
+      const id = only<LineAnnotation>('line').id;
+
+      // Drag end point down past 45°: flips cleanly to vertical.
+      drag(handle('end'), layer, [200, 100], [115, 220]);
+      await render();
+      expect(doc.get(id)).toMatchObject({ x1: 200, y1: 200, x2: 200, y2: 440 });
+
+      // Drag start point left: flips cleanly to horizontal relative to the fixed end.
+      drag(handle('start'), layer, [100, 100], [50, 210]);
+      await render();
+      expect(doc.get(id)).toMatchObject({ x1: 100, y1: 440, x2: 200, y2: 440 });
+
+      doc.undo();
+      expect(doc.get(id)).toMatchObject({ x1: 200, y1: 200, x2: 200, y2: 440 });
+    });
+
+    it('can be moved as a whole and stay inside the picture', async () => {
+      drag(layer, layer, [300, 100], [900, 120]);
+      await render();
+      const line = only<LineAnnotation>('line');
+      expect(line).toMatchObject({ x1: 600, y1: 200, x2: 800, y2: 200 });
+
+      ui.tool.set('select');
+      await render();
+      drag(node(line.id), layer, [350, 100], [330, 130]);
+      await render();
+      expect(doc.get(line.id)).toMatchObject({ x1: 560, y1: 260, x2: 760, y2: 260 });
     });
   });
 

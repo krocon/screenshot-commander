@@ -3,7 +3,7 @@
  * layer and the export renderer, so both draw exactly the same shapes.
  */
 
-import { ArrowAnnotation, HighlightAnnotation } from './annotation';
+import { ArrowAnnotation, HighlightAnnotation, LineAnnotation } from './annotation';
 
 export interface Point {
   readonly x: number;
@@ -36,6 +36,26 @@ export function rectFromPoints(a: Point, b: Point): Rect {
     width: Math.abs(b.x - a.x),
     height: Math.abs(b.y - a.y),
   };
+}
+
+/**
+ * A square from `origin` toward `point`, clamped so it stays inside the
+ * `(0, 0) – (width, height)` image bounds.
+ */
+export function squareRectFromPoints(
+  origin: Point,
+  point: Point,
+  width: number,
+  height: number,
+): Rect {
+  const dx = point.x - origin.x;
+  const dy = point.y - origin.y;
+  const dirX = dx < 0 ? -1 : 1;
+  const dirY = dy < 0 ? -1 : 1;
+  const maxX = dirX < 0 ? origin.x : width - origin.x;
+  const maxY = dirY < 0 ? origin.y : height - origin.y;
+  const side = Math.min(Math.max(Math.abs(dx), Math.abs(dy)), Math.max(0, maxX), Math.max(0, maxY));
+  return rectFromPoints(origin, { x: origin.x + dirX * side, y: origin.y + dirY * side });
 }
 
 export function expandRect(rect: Rect, by: number): Rect {
@@ -226,4 +246,31 @@ export function snapToAngle(origin: Point, point: Point, stepDegrees = 45): Poin
   const step = (stepDegrees * Math.PI) / 180;
   const angle = Math.round(Math.atan2(point.y - origin.y, point.x - origin.x) / step) * step;
   return { x: origin.x + Math.cos(angle) * length, y: origin.y + Math.sin(angle) * length };
+}
+
+/** Snaps `point` onto the horizontal or vertical line through `origin` (always 90°). */
+export function snapOrthogonal(origin: Point, point: Point): Point {
+  return Math.abs(point.x - origin.x) >= Math.abs(point.y - origin.y)
+    ? { x: point.x, y: origin.y }
+    : { x: origin.x, y: point.y };
+}
+
+/** Two diagonal strokes forming an X inside `rect`, as SVG path data. */
+export function crossPath(rect: Rect): string {
+  if (rect.width <= 0 || rect.height <= 0) {
+    return '';
+  }
+  const x1 = round(rect.x);
+  const y1 = round(rect.y);
+  const x2 = round(rect.x + rect.width);
+  const y2 = round(rect.y + rect.height);
+  return `M${x1} ${y1}L${x2} ${y2}M${x2} ${y1}L${x1} ${y2}`;
+}
+
+/** A straight line segment as SVG path data. */
+export function linePath(line: Pick<LineAnnotation, 'x1' | 'y1' | 'x2' | 'y2'>): string {
+  if (distance({ x: line.x1, y: line.y1 }, { x: line.x2, y: line.y2 }) < 0.01) {
+    return '';
+  }
+  return `M${round(line.x1)} ${round(line.y1)}L${round(line.x2)} ${round(line.y2)}`;
 }

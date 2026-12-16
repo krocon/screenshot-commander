@@ -27,7 +27,14 @@ import { Annotation, AnnotationType } from './models/annotation';
 import { PALETTE, clampOpacity } from './models/palette';
 import { stepFontSize } from './models/text-layout';
 import { EditorDocument } from './services/editor-document';
-import { EditorUi, Tool, clampPenWidth } from './services/editor-ui';
+import {
+  DEFAULT_CROSS_WIDTH,
+  DEFAULT_LINE_WIDTH,
+  DEFAULT_PEN_WIDTH,
+  EditorUi,
+  Tool,
+  clampPenWidth,
+} from './services/editor-ui';
 import { ExportService } from './services/export';
 import { AnnotationStage } from './stage/annotation-stage';
 import { EditorToolbar } from './toolbar/editor-toolbar';
@@ -48,6 +55,8 @@ const TOOL_KEYS: Readonly<Record<string, Tool>> = {
   a: 'arrow',
   p: 'pen',
   f: 'pen',
+  x: 'cross',
+  l: 'line',
 };
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -91,7 +100,7 @@ export function screenshotFileName(now: Date): string {
       [activeColor]="activeColor()"
       [fontSize]="fontSize()"
       [opacity]="opacity()"
-      [penWidth]="penWidth()"
+      [strokeWidth]="strokeWidth()"
       [modifier]="modifier()"
       [captureShortcut]="captureShortcut()"
       (toolPicked)="pickTool($event)"
@@ -99,8 +108,8 @@ export function screenshotFileName(now: Date): string {
       (fontStepped)="stepFont($event)"
       (opacityPicked)="previewOpacity($event)"
       (opacityCommitted)="commitSlider()"
-      (penWidthPicked)="previewPenWidth($event)"
-      (penWidthCommitted)="commitSlider()"
+      (strokeWidthPicked)="previewStrokeWidth($event)"
+      (strokeWidthCommitted)="commitSlider()"
       (undo)="undo()"
       (redo)="redo()"
       (clear)="clear()"
@@ -331,11 +340,21 @@ export class Editor {
     return selected?.type === 'highlight' ? selected.opacity : this.ui.highlightOpacity();
   });
 
-  /** Freehand line width in CSS pixels at 100 % zoom. */
-  protected readonly penWidth = computed(() => {
+  /** Line width in CSS pixels at 100 % zoom for pen, cross or line. */
+  protected readonly strokeWidth = computed(() => {
     const selected = this.selected();
     const scale = this.shot()?.scaleFactor ?? 1;
-    return selected?.type === 'pen' ? Math.round(selected.strokeWidth / scale) : this.ui.penWidth();
+    if (selected?.type === 'pen' || selected?.type === 'cross' || selected?.type === 'line') {
+      return Math.round(selected.strokeWidth / scale);
+    }
+    switch (this.styleTarget()) {
+      case 'cross':
+        return this.ui.crossWidth();
+      case 'line':
+        return this.ui.lineWidth();
+      default:
+        return this.ui.penWidth();
+    }
   });
 
   // --- Capture shortcut -------------------------------------------------------
@@ -554,11 +573,24 @@ export class Editor {
   }
 
   /** Live feedback while the line width slider moves. */
-  protected previewPenWidth(value: number): void {
-    const width = clampPenWidth(value);
-    this.ui.penWidth.set(width);
+  protected previewStrokeWidth(value: number): void {
+    const target = this.styleTarget();
+    const fallback =
+      target === 'cross'
+        ? DEFAULT_CROSS_WIDTH
+        : target === 'line'
+          ? DEFAULT_LINE_WIDTH
+          : DEFAULT_PEN_WIDTH;
+    const width = clampPenWidth(value, fallback);
+    if (target === 'cross') {
+      this.ui.crossWidth.set(width);
+    } else if (target === 'line') {
+      this.ui.lineWidth.set(width);
+    } else {
+      this.ui.penWidth.set(width);
+    }
     const selected = this.selected();
-    if (selected?.type === 'pen') {
+    if (selected?.type === 'pen' || selected?.type === 'cross' || selected?.type === 'line') {
       const scale = this.shot()?.scaleFactor ?? 1;
       this.slide({ ...selected, strokeWidth: width * scale });
     }
@@ -701,6 +733,12 @@ export class Editor {
     }
     if (previous?.penWidth !== next.penWidth) {
       this.ui.penWidth.set(clampPenWidth(next.penWidth));
+    }
+    if (previous?.crossColor !== next.crossColor) {
+      this.ui.setColor('cross', next.crossColor);
+    }
+    if (previous?.lineColor !== next.lineColor) {
+      this.ui.setColor('line', next.lineColor);
     }
   }
 

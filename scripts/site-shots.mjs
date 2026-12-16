@@ -279,7 +279,7 @@ async function editorShots(page) {
   await page.capture('objects');
 
   await page.key('Escape');
-  await page.clickElement('app-editor-toolbar .group:nth-last-of-type(1) button:last-child');
+  await page.clickElement('app-editor-toolbar button[aria-expanded]');
   await page.capture('settings');
 }
 

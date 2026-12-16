@@ -17,7 +17,9 @@ import { I18n } from '../../core/i18n/messages';
 import {
   Annotation,
   ArrowAnnotation,
+  CrossAnnotation,
   HighlightAnnotation,
+  LineAnnotation,
   PenAnnotation,
   TextAnnotation,
   newAnnotationId,
@@ -32,16 +34,20 @@ import {
   arrowPath,
   boundsOfPoints,
   clampPoint,
+  crossPath,
   distance,
   expandRect,
   handlePoint,
   highlightRadius,
+  linePath,
   oppositeHandle,
   penPath,
   polylineLength,
   rectFromPoints,
   resizeRect,
+  snapOrthogonal,
   snapToAngle,
+  squareRectFromPoints,
 } from '../models/geometry';
 import { haloColor } from '../models/palette';
 import {
@@ -54,7 +60,7 @@ import {
   layoutText,
   textHaloWidth,
 } from '../models/text-layout';
-import { arrowHaloWidth, penHaloWidth } from '../services/annotation-renderer';
+import { arrowHaloWidth, penHaloWidth, strokeHaloWidth } from '../services/annotation-renderer';
 import { EditorDocument } from '../services/editor-document';
 import { ARROW_WIDTH, EditorUi } from '../services/editor-ui';
 import { TextMeasurer } from '../services/text-measurer';
@@ -93,6 +99,8 @@ const DRAG_THRESHOLD = 3;
 const MIN_ARROW_LENGTH = 8;
 const MIN_HIGHLIGHT_SIDE = 3;
 const MIN_PEN_LENGTH = 4;
+const MIN_CROSS_SIDE = 4;
+const MIN_LINE_LENGTH = 8;
 /** Distance between recorded points of a freehand line, in CSS pixels. */
 const PEN_POINT_SPACING = 2;
 
@@ -212,6 +220,78 @@ const RESIZE_CURSORS: Readonly<Record<ResizeHandle, string>> = {
                     pointer-events="stroke"
                     [attr.data-id]="item.id"
                     [attr.d]="line"
+                    [attr.stroke-width]="grabWidth(item.strokeWidth)"
+                  />
+                </g>
+              }
+              @case ('cross') {
+                @let shape = crossPathOf(item);
+                <g
+                  class="annotation"
+                  data-type="cross"
+                  pointer-events="none"
+                  [class.inert]="!interactive(item)"
+                >
+                  <path
+                    fill="none"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    [attr.d]="shape"
+                    [attr.stroke]="halo(item.color)"
+                    [attr.stroke-width]="strokeHalo(item.strokeWidth)"
+                  />
+                  <path
+                    fill="none"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    [attr.d]="shape"
+                    [attr.stroke]="item.color"
+                    [attr.stroke-width]="item.strokeWidth"
+                  />
+                  <path
+                    fill="none"
+                    stroke="transparent"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    pointer-events="stroke"
+                    [attr.data-id]="item.id"
+                    [attr.d]="shape"
+                    [attr.stroke-width]="grabWidth(item.strokeWidth)"
+                  />
+                </g>
+              }
+              @case ('line') {
+                @let shape = linePathOf(item);
+                <g
+                  class="annotation"
+                  data-type="line"
+                  pointer-events="none"
+                  [class.inert]="!interactive(item)"
+                >
+                  <path
+                    fill="none"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    [attr.d]="shape"
+                    [attr.stroke]="halo(item.color)"
+                    [attr.stroke-width]="strokeHalo(item.strokeWidth)"
+                  />
+                  <path
+                    fill="none"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    [attr.d]="shape"
+                    [attr.stroke]="item.color"
+                    [attr.stroke-width]="item.strokeWidth"
+                  />
+                  <path
+                    fill="none"
+                    stroke="transparent"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    pointer-events="stroke"
+                    [attr.data-id]="item.id"
+                    [attr.d]="shape"
                     [attr.stroke-width]="grabWidth(item.strokeWidth)"
                   />
                 </g>
@@ -504,11 +584,12 @@ export class AnnotationStage {
 
   protected readonly selected = computed(() => this.doc.get(this.ui.selectedId()) ?? null);
 
-  /** Frame around the selected highlight or text. */
+  /** Frame around the selected highlight, cross, pen or text. */
   protected readonly outline = computed<Rect | null>(() => {
     const selected = this.selected();
     switch (selected?.type) {
       case 'highlight':
+      case 'cross':
         return selected;
       case 'text':
         return expandRect(this.textBox(selected), this.unit() * 4);
@@ -529,11 +610,13 @@ export class AnnotationStage {
     }
     switch (selected.type) {
       case 'arrow':
+      case 'line':
         return [
           { id: 'start', x: selected.x1, y: selected.y1, cursor: 'move' },
           { id: 'end', x: selected.x2, y: selected.y2, cursor: 'move' },
         ];
       case 'highlight':
+      case 'cross':
         return RESIZE_HANDLES.map((id) => ({
           id,
           ...handlePoint(selected, id),
@@ -657,6 +740,18 @@ export class AnnotationStage {
     return penHaloWidth(pen);
   }
 
+  protected crossPathOf(cross: CrossAnnotation): string {
+    return crossPath(cross);
+  }
+
+  protected linePathOf(line: LineAnnotation): string {
+    return linePath(line);
+  }
+
+  protected strokeHalo(strokeWidth: number): number {
+    return strokeHaloWidth(strokeWidth);
+  }
+
   /**
    * Which objects react to the pointer. With a drawing tool only the selected
    * object does, so existing objects never block drawing a new one on top;
@@ -750,6 +845,12 @@ export class AnnotationStage {
       case 'pen':
         this.beginDrag(event, this.drawPen(point));
         break;
+      case 'cross':
+        this.beginDrag(event, this.drawCross(point));
+        break;
+      case 'line':
+        this.beginDrag(event, this.drawLine(point));
+        break;
       case 'select':
         break;
     }
@@ -833,20 +934,21 @@ export class AnnotationStage {
     switch (selected.type) {
       case 'arrow':
         return this.arrowEndDrag(selected, handle === 'start' ? 'start' : 'end');
+      case 'line':
+        return this.lineEndDrag(selected, handle === 'start' ? 'start' : 'end');
       case 'highlight':
+      case 'cross': {
+        const minimum =
+          this.unit() * (selected.type === 'cross' ? MIN_CROSS_SIDE : MIN_HIGHLIGHT_SIDE);
         return {
           update: (point) =>
             this.doc.preview({
               ...selected,
-              ...resizeRect(
-                selected,
-                handle as ResizeHandle,
-                point,
-                this.unit() * MIN_HIGHLIGHT_SIDE,
-              ),
+              ...resizeRect(selected, handle as ResizeHandle, point, minimum),
             }),
           finish: () => this.doc.commitGesture('resize'),
         };
+      }
       case 'text':
         return this.textScaleDrag(selected, handle as ResizeHandle, start);
       case 'pen':
@@ -864,6 +966,21 @@ export class AnnotationStage {
           end === 'start'
             ? { ...arrow, x1: moved.x, y1: moved.y }
             : { ...arrow, x2: moved.x, y2: moved.y },
+        );
+      },
+      finish: () => this.doc.commitGesture('reshape'),
+    };
+  }
+
+  private lineEndDrag(line: LineAnnotation, end: 'start' | 'end'): DragBehaviour {
+    const fixed: Point = end === 'start' ? { x: line.x2, y: line.y2 } : { x: line.x1, y: line.y1 };
+    return {
+      update: (point) => {
+        const moved = snapOrthogonal(fixed, point);
+        this.doc.preview(
+          end === 'start'
+            ? { ...line, x1: moved.x, y1: moved.y }
+            : { ...line, x2: moved.x, y2: moved.y },
         );
       },
       finish: () => this.doc.commitGesture('reshape'),
@@ -951,6 +1068,64 @@ export class AnnotationStage {
           this.doc.cancelGesture();
         } else {
           this.doc.commitGesture('add-pen');
+        }
+      },
+    };
+  }
+
+  /** A thin diagonal cross spanning the dragged rectangle (Shift for a square). */
+  private drawCross(start: Point): DragBehaviour {
+    const shot = this.shot();
+    const origin = clampPoint(start, shot.width, shot.height);
+    const base = {
+      id: newAnnotationId(),
+      type: 'cross',
+      color: this.ui.colors().cross,
+      strokeWidth: this.ui.crossWidth() * shot.scaleFactor,
+    } as const;
+    let rect: Rect = { x: origin.x, y: origin.y, width: 0, height: 0 };
+    return {
+      update: (point, event) => {
+        const clamped = clampPoint(point, shot.width, shot.height);
+        rect = event.shiftKey
+          ? squareRectFromPoints(origin, clamped, shot.width, shot.height)
+          : rectFromPoints(origin, clamped);
+        this.doc.preview({ ...base, ...rect });
+      },
+      finish: () => {
+        const minimum = this.unit() * MIN_CROSS_SIDE;
+        if (rect.width < minimum || rect.height < minimum) {
+          this.doc.cancelGesture();
+        } else if (this.doc.commitGesture('add-cross')) {
+          this.ui.selectedId.set(base.id);
+        }
+      },
+    };
+  }
+
+  /** A straight line always snapped to 90° (horizontal or vertical). */
+  private drawLine(start: Point): DragBehaviour {
+    const shot = this.shot();
+    const origin = clampPoint(start, shot.width, shot.height);
+    const base = {
+      id: newAnnotationId(),
+      type: 'line',
+      color: this.ui.colors().line,
+      strokeWidth: this.ui.lineWidth() * shot.scaleFactor,
+      x1: origin.x,
+      y1: origin.y,
+    } as const;
+    let end = origin;
+    return {
+      update: (point) => {
+        end = snapOrthogonal(origin, clampPoint(point, shot.width, shot.height));
+        this.doc.preview({ ...base, x2: end.x, y2: end.y });
+      },
+      finish: () => {
+        if (distance(origin, end) < this.unit() * MIN_LINE_LENGTH) {
+          this.doc.cancelGesture();
+        } else if (this.doc.commitGesture('add-line')) {
+          this.ui.selectedId.set(base.id);
         }
       },
     };

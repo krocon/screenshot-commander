@@ -10,12 +10,14 @@
 import {
   Annotation,
   ArrowAnnotation,
+  CrossAnnotation,
   HighlightAnnotation,
+  LineAnnotation,
   PenAnnotation,
   TextAnnotation,
   inPaintOrder,
 } from '../models/annotation';
-import { arrowPath, highlightRadius, penPath } from '../models/geometry';
+import { arrowPath, crossPath, highlightRadius, linePath, penPath } from '../models/geometry';
 import { haloColor } from '../models/palette';
 import { TextMetricsSource, fontShorthand, layoutText, textHaloWidth } from '../models/text-layout';
 
@@ -27,11 +29,19 @@ export function arrowHaloWidth(arrow: Pick<ArrowAnnotation, 'strokeWidth'>): num
 }
 
 /**
+ * Width of the contrast line drawn under a stroked shape (pen, cross, line).
+ * It shows as a thin outline on both sides.
+ */
+export function strokeHaloWidth(strokeWidth: number): number {
+  return strokeWidth + 2 * Math.max(strokeWidth * 0.2, 1);
+}
+
+/**
  * Width of the contrast line drawn under a freehand line. It shows as a
  * thin outline on both sides.
  */
 export function penHaloWidth(pen: Pick<PenAnnotation, 'strokeWidth'>): number {
-  return pen.strokeWidth + 2 * Math.max(pen.strokeWidth * 0.2, 1);
+  return strokeHaloWidth(pen.strokeWidth);
 }
 
 export interface RenderOptions {
@@ -59,6 +69,12 @@ export function renderAnnotations(
         break;
       case 'pen':
         paintPen(context, annotation);
+        break;
+      case 'cross':
+        paintCross(context, annotation);
+        break;
+      case 'line':
+        paintLine(context, annotation);
         break;
       case 'text':
         paintText(context, annotation, metrics);
@@ -103,20 +119,36 @@ function paintArrow(context: CanvasRenderingContext2D, arrow: ArrowAnnotation): 
   context.fill(path);
 }
 
-function paintPen(context: CanvasRenderingContext2D, pen: PenAnnotation): void {
-  const data = penPath(pen.points);
-  if (!data) {
+function paintStroke(
+  context: CanvasRenderingContext2D,
+  data: string,
+  color: string,
+  strokeWidth: number,
+): void {
+  if (!data || strokeWidth <= 0) {
     return;
   }
   const path = new Path2D(data);
   context.lineCap = 'round';
   context.lineJoin = 'round';
-  context.lineWidth = penHaloWidth(pen);
-  context.strokeStyle = haloColor(pen.color);
+  context.lineWidth = strokeHaloWidth(strokeWidth);
+  context.strokeStyle = haloColor(color);
   context.stroke(path);
-  context.lineWidth = pen.strokeWidth;
-  context.strokeStyle = pen.color;
+  context.lineWidth = strokeWidth;
+  context.strokeStyle = color;
   context.stroke(path);
+}
+
+function paintPen(context: CanvasRenderingContext2D, pen: PenAnnotation): void {
+  paintStroke(context, penPath(pen.points), pen.color, pen.strokeWidth);
+}
+
+function paintCross(context: CanvasRenderingContext2D, cross: CrossAnnotation): void {
+  paintStroke(context, crossPath(cross), cross.color, cross.strokeWidth);
+}
+
+function paintLine(context: CanvasRenderingContext2D, line: LineAnnotation): void {
+  paintStroke(context, linePath(line), line.color, line.strokeWidth);
 }
 
 function paintText(
